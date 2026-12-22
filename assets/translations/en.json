@@ -91,8 +91,10 @@
     "me": "{} (you)",
     "admin": "Admin",
     "leave": "Leave the room",
-    "leaveTitle": "Leave the room?",
-    "leaveDetails": "You can come back with the code.",
-    "leaveLast": "You are the last one here, so the room will be deleted for good."
+    "leaveTitle": "Really leave “{}”?",
+    "leaveLast": "You are the last one here, so the room and its code will be gone for good",
+    "leaveReturn": "You can come back with the room code",
+    "leaveAdmin": "The roommate who has been here longest becomes the admin",
+    "stay": "Stay"
   }
 }

@@ -6,6 +6,7 @@ import 'package:whocleans/app/app.dart';
 import 'package:whocleans/app/di.dart';
 import 'package:whocleans/app/router/app_router.dart';
 import 'package:whocleans/app/router/main_tab_bar.dart';
+import 'package:whocleans/core/ui/widgets/confirm_sheet.dart';
 import 'package:whocleans/features/auth/domain/auth_repository.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
 import 'package:whocleans/features/profile/domain/entities/pig.dart';
@@ -168,7 +169,7 @@ void main() {
     await _tap(
       tester,
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(ConfirmSheet),
         matching: find.text('Вийти з кімнати'),
       ),
     );

@@ -10,6 +10,7 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/comic_card.dart';
+import '../../../../core/ui/widgets/confirm_sheet.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../profile/presentation/widgets/pig_avatar.dart';
 import '../../domain/entities/room.dart';
@@ -27,33 +28,21 @@ class RoomPage extends StatelessWidget {
 
   Future<void> _confirmLeave(BuildContext context, Room room) async {
     final cubit = context.read<LeaveRoomCubit>();
-    final last = room.members.length == 1;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(LocaleKeys.room_leaveTitle.tr()),
-        content: Text(
-          last
-              ? LocaleKeys.room_leaveLast.tr()
-              : LocaleKeys.room_leaveDetails.tr(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(LocaleKeys.common_cancel.tr()),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: context.colors.statusDanger,
-            ),
-            child: Text(LocaleKeys.room_leave.tr()),
-          ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: LocaleKeys.room_leaveTitle.tr(args: [room.name]),
+      consequences: [
+        if (room.members.length == 1)
+          LocaleKeys.room_leaveLast.tr()
+        else ...[
+          if (room.ownerId == myId) LocaleKeys.room_leaveAdmin.tr(),
+          LocaleKeys.room_leaveReturn.tr(),
         ],
-      ),
+      ],
+      confirm: LocaleKeys.room_leave.tr(),
+      cancel: LocaleKeys.room_stay.tr(),
     );
-    if (confirmed ?? false) {
+    if (confirmed) {
       await cubit.leave(roomId: room.id, userId: myId);
     }
   }

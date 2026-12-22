@@ -30,6 +30,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.borderDefault,
     required this.outline,
     required this.statusDanger,
+    required this.statusDangerSoft,
   });
 
   /// `bg/base`. The screen background.
@@ -88,6 +89,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `status/danger`.
   final Color statusDanger;
 
+  /// What a dangerous action leads to. Not a Figma variable yet.
+  final Color statusDangerSoft;
+
   static const light = AppColors(
     bgBase: AppPalette.cream50,
     bgSurface: AppPalette.white,
@@ -107,6 +111,7 @@ class AppColors extends ThemeExtension<AppColors> {
     borderDefault: AppPalette.cream200,
     outline: AppPalette.ink900,
     statusDanger: AppPalette.red500,
+    statusDangerSoft: AppPalette.red100,
   );
 
   @override
@@ -129,6 +134,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? borderDefault,
     Color? outline,
     Color? statusDanger,
+    Color? statusDangerSoft,
   }) => AppColors(
     bgBase: bgBase ?? this.bgBase,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -148,6 +154,7 @@ class AppColors extends ThemeExtension<AppColors> {
     borderDefault: borderDefault ?? this.borderDefault,
     outline: outline ?? this.outline,
     statusDanger: statusDanger ?? this.statusDanger,
+    statusDangerSoft: statusDangerSoft ?? this.statusDangerSoft,
   );
 
   @override
@@ -173,6 +180,7 @@ class AppColors extends ThemeExtension<AppColors> {
       borderDefault: mix(borderDefault, other.borderDefault),
       outline: mix(outline, other.outline),
       statusDanger: mix(statusDanger, other.statusDanger),
+      statusDangerSoft: mix(statusDangerSoft, other.statusDangerSoft),
     );
   }
 }
