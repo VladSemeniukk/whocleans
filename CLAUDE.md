@@ -8,7 +8,7 @@ Flutter-застосунок (iOS і Android) для сусідів, які ді
 
 ```bash
 flutter pub get
-dart run build_runner build -d          # freezed
+dart run build_runner build -d          # freezed, flutter_gen
 # LocaleKeys from uk.json; after changing assets/translations/
 dart run easy_localization:generate -S assets/translations -s uk.json -f keys -O lib/gen -o locale_keys.gen.dart
 dart format lib test
@@ -36,11 +36,20 @@ cd tools/whocleans_lints && dart analyze && dart test
 - DI: `get_it`, модуль на фічу, Cubit як `registerFactory`. `sl` лише в модулях і `BlocProvider`.
 - Час зберігаємо в UTC, у локальний перетворює екран.
 - Тексти для користувача лише через `LocaleKeys`, у `uk.json` і `en.json`.
+- Кольори лише через `context.colors`, шрифти через `AppTextStyles`: далі буде друга тема.
 - Код і коментарі англійською, документація українською.
 
 ## Тести
 
 **TDD не вимагаємо**: головне швидко зробити MVP. Тестуємо лише критичну логіку: чия черга, бали, графік, вибір колеса, правила доступу Firestore, перетворення помилок. Верстку й прості Cubit тестами не покриваємо.
+
+## Git
+
+- `main` завжди робочий. Напряму в нього не комітимо.
+- На кожну задачу своя гілка від `main`: `feat/...`, `fix/...`, `docs/...`.
+- Комітимо, коли є результат, який працює: `flutter analyze` і `flutter test` чисті.
+- Повідомлення англійською за Conventional Commits: `feat: ...`, `fix: ...`, `docs: ...`, `chore: ...`.
+- Готову задачу зливаємо в `main` через pull request.
 
 ## Не змінювати
 

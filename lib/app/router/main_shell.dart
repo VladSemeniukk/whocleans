@@ -1,22 +1,13 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../gen/locale_keys.gen.dart';
+import 'main_tab_bar.dart';
+import 'routes.dart';
 
-/// The tabs, in the order of the router branches.
-enum MainTab {
-  home(Icons.home_outlined, LocaleKeys.tabs_home),
-  rating(Icons.leaderboard_outlined, LocaleKeys.tabs_rating),
-  chores(Icons.check_box_outlined, LocaleKeys.tabs_chores);
-
-  const MainTab(this.icon, this.labelKey);
-
-  final IconData icon;
-  final String labelKey;
-}
-
-/// The tab bar around the main screens. Each tab keeps its own stack.
+/// The tab bar over the main screens. Each tab keeps its own stack; the
+/// branches go in the order of [MainTab].
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -26,19 +17,18 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = navigationShell.currentIndex;
     return Scaffold(
+      // The screens go on under the floating bar; its height comes to them
+      // as the bottom padding of MediaQuery.
+      extendBody: true,
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: current,
+      bottomNavigationBar: MainTabBar(
+        current: MainTab.values[current],
         // Tapping the current tab again returns to its first screen.
-        onDestinationSelected: (index) =>
-            navigationShell.goBranch(index, initialLocation: index == current),
-        destinations: [
-          for (final tab in MainTab.values)
-            NavigationDestination(
-              icon: Icon(tab.icon),
-              label: tab.labelKey.tr(),
-            ),
-        ],
+        onTab: (tab) => navigationShell.goBranch(
+          tab.index,
+          initialLocation: tab.index == current,
+        ),
+        onWheel: () => unawaited(context.push(Routes.wheel)),
       ),
     );
   }

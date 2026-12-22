@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/l10n/app_localization.dart';
+import '../core/ui/theme/app_theme.dart';
 import '../gen/locale_keys.gen.dart';
 
 class App extends StatelessWidget {
@@ -27,6 +28,9 @@ class App extends StatelessWidget {
           localizationsDelegates: context.appLocalizationDelegates,
           supportedLocales: context.supportedLocales,
           locale: context.locale,
+          // The only theme for now, whatever the phone setting. The second
+          // one: docs/architecture.md, «Теми».
+          theme: AppTheme.light,
           routerConfig: router,
           // Every screen gets the new texts when the phone language changes.
           builder: (context, child) => RebuildOnLanguageChange(child: child!),

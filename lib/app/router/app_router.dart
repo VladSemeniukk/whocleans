@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/chores/presentation/chores_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/rating/presentation/rating_page.dart';
+import '../../features/wheel/presentation/wheel_page.dart';
 import 'main_shell.dart';
 import 'routes.dart';
 
@@ -38,6 +39,7 @@ GoRouter createRouter() {
           ),
         ],
       ),
+      GoRoute(path: Routes.wheel, builder: (_, _) => const WheelPage()),
     ],
   );
 }

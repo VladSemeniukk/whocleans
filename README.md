@@ -38,7 +38,7 @@ In Ukrainian the app is called **«Хто миє?»**, "Who's washing up?".
 ## Roadmap
 
 - [x] Project, Firebase, architecture
-- [ ] Style and navigation from the design
+- [x] Style and navigation from the design
 - [ ] Rooms and joining by code
 - [ ] Chores, turns and points
 - [ ] The wheel

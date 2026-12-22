@@ -76,6 +76,18 @@ abstract class ChoresState with _$ChoresState {
 
 Навігацію і снекбари робить `BlocListener`, а не Cubit. Сторінку понад ~200 рядків ділимо на `widgets/`.
 
+## Теми
+
+Кольори беремо лише через `context.colors` (токени `AppColors`, названі як змінні у Figma), шрифти через `AppTextStyles`. `AppPalette` і `Color(0x...)` в екранах не пишемо. Кольорові іконки малює `ThemedSvg`: він сам підставляє токени.
+
+Зараз тема одна, світла. Щоб додати другу (неон, у Figma це режим `Dark` тих самих змінних):
+
+1. `AppColors.neon` поруч із `AppColors.light`: компілятор не дасть забути жоден токен.
+2. `AppTheme.neon = _build(AppColors.neon, Brightness.dark)`.
+3. В `app.dart`: `darkTheme: AppTheme.neon` і `themeMode` з налаштувань профілю.
+
+Екрани при цьому не змінюються.
+
 ## DI
 
 | Що | Як |

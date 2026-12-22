@@ -4,4 +4,7 @@ abstract final class Routes {
   static const home = '/home';
   static const rating = '/rating';
   static const chores = '/chores';
+
+  /// Opens over the tabs, full screen.
+  static const wheel = '/wheel';
 }
