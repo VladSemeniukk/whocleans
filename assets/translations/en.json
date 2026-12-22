@@ -8,13 +8,80 @@
   },
   "home": {
     "alone": "Cleaning alone is sad. Call your roommates!",
-    "noChores": "Oink! Everyone is here. Chores are coming soon."
+    "aloneDetails": "Just you and me here so far",
+    "noChores": "Oink! No chores yet. Add the first one?",
+    "almost": {
+      "one": "Almost clean! {} more chore and I shine",
+      "other": "Almost clean! {} more chores and I shine"
+    },
+    "left": {
+      "one": "Oink! {} more chore for today",
+      "other": "Oink! {} more chores for today"
+    },
+    "late": "Oink… Something is running late here",
+    "clean": "So clean! I am shining",
+    "free": "A day off today. Zzz…",
+    "yourTurn": "YOUR TURN TODAY",
+    "yourTurnLate": "YOUR TURN HAS PASSED",
+    "onDuty": "Who is on duty",
+    "roomChores": "Room chores · {} today",
+    "allChores": "All chores →",
+    "cleanliness": "Done today: {} of {}"
   },
   "rating": {
-    "title": "Rating"
+    "title": "Rating",
+    "champions": "CHAMPIONS OF THE WEEK",
+    "daysLeft": {
+      "one": "Points restart every Monday · {} day left",
+      "other": "Points restart every Monday · {} days left"
+    },
+    "fresh": "The week has just begun · points start from zero",
+    "freshBubble": "This is my place for now. Oink!",
+    "toChores": "To my chores"
   },
   "chores": {
-    "title": "Chores"
+    "title": "Chores",
+    "add": "Chore",
+    "today": "Today",
+    "week": "Week",
+    "all": "All",
+    "overdue": "OVERDUE · {}",
+    "mine": "YOURS · {}",
+    "neighbours": "ROOMMATES · {}",
+    "doneToday": "DONE TODAY · {}",
+    "swipeHint": "swipe right or tap to mark as done",
+    "swipeDone": "Done ✓",
+    "complete": "Done",
+    "counted": "counted",
+    "emptyBubble": "Zzz… All clean. Wake me up when something comes",
+    "emptyTitle": "No chores for today",
+    "emptyDetails": "The pig sleeps while the room is clean.",
+    "noneTitle": "No chores yet",
+    "noneDetails": "Add the first one and the turns begin.",
+    "tomorrow": "TOMORROW",
+    "addFirst": "+ Add a chore",
+    "dotsHint": "dots are your chores of the day",
+    "weekEmpty": "No chores in the coming days",
+    "scheduled": "ON SCHEDULE · {}",
+    "asNeeded": "AS NEEDED · {}",
+    "next": "next",
+    "call": "Needed!",
+    "waiting": "Waiting: {}",
+    "called": "“{}”: now it is on {}",
+    "lastDone": "Last time: {}, {}",
+    "lastDoneOn": "Last time: {}",
+    "neverDone": "Nobody has done it yet",
+    "paused": "paused until {}",
+    "editHint": "Tap a chore to change its schedule or pause it (for the holidays, say)",
+    "alreadyDone": "Oink! Someone has already done it",
+    "you": "You",
+    "doMine": "Done · +{}",
+    "doInstead": "Do it for them · +{}",
+    "insteadDetails": "You get the points, the turn stays with them",
+    "notYet": "Not yet",
+    "countedTitle": "Oink! So clean!",
+    "toHome": "To the home screen",
+    "points": "Points: {}"
   },
   "errors": {
     "network": "No internet. Check the connection and try again.",
@@ -27,7 +94,10 @@
     "next": "Next",
     "retry": "Try again",
     "cancel": "Cancel",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "done": "Done",
+    "close": "Close",
+    "save": "Save"
   },
   "signIn": {
     "title": "Oink! Let's get acquainted",
@@ -52,10 +122,12 @@
     "joinDetails": "Enter the code from your roommate"
   },
   "createRoom": {
-    "title": "What do we call the room?",
-    "details": "All roommates will see this name.",
     "nameHint": "Room 214",
-    "create": "Create the room"
+    "create": "Create the room",
+    "name": "Room name",
+    "chores": "Chores and points",
+    "choresDetails": "Tap the points to change the difficulty",
+    "addOwn": "+ Add your own chore"
   },
   "joinRoom": {
     "title": "Enter the room code",
@@ -92,9 +164,147 @@
     "admin": "Admin",
     "leave": "Leave the room",
     "leaveTitle": "Really leave “{}”?",
-    "leaveLast": "You are the last one here, so the room and its code will be gone for good",
+    "leaveLast": "Nobody else is here, so the room, its code and its chores are gone for good",
     "leaveReturn": "You can come back with the room code",
     "leaveAdmin": "The roommate who has been here longest becomes the admin",
-    "stay": "Stay"
+    "stay": "Stay",
+    "leaveChores": "Your chores go to your roommates",
+    "leavePoints": "The points of this week do not move with you"
+  },
+  "due": {
+    "by": "by {}",
+    "late": "late by {}",
+    "minutes": "{} min",
+    "hours": "{} h",
+    "days": "{} d",
+    "today": "today",
+    "yesterday": "yesterday",
+    "daysAgo": {
+      "one": "{} day ago",
+      "other": "{} days ago"
+    }
+  },
+  "schedule": {
+    "once": "once",
+    "daily": "every day",
+    "weekly": "once a week",
+    "everyDays": {
+      "one": "every {} day",
+      "other": "every {} days"
+    },
+    "asNeeded": "as needed",
+    "timesAMonth": {
+      "one": "{} · that is ~{} time a month",
+      "other": "{} · that is ~{} times a month"
+    }
+  },
+  "weekdays": {
+    "d1": "Mo",
+    "d2": "Tu",
+    "d3": "We",
+    "d4": "Th",
+    "d5": "Fr",
+    "d6": "Sa",
+    "d7": "Su"
+  },
+  "choreIcons": {
+    "trash": "Trash",
+    "dishes": "Dishes",
+    "floor": "Floor",
+    "vacuum": "Vacuum",
+    "windows": "Windows",
+    "bathroom": "Bathroom",
+    "stove": "Stove",
+    "plants": "Plants",
+    "laundry": "Laundry",
+    "shopping": "Shopping",
+    "pet": "Pet",
+    "star": "Other"
+  },
+  "choreForm": {
+    "title": "New chore",
+    "what": "What needs to be done?",
+    "whatHint": "Wash the windows",
+    "iconHint": "The icon is picked by the name · tap it to change",
+    "icon": "Icon: {}",
+    "howOften": "How often",
+    "scheduled": "On schedule",
+    "asNeeded": "As needed",
+    "once": "Once",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "custom": "Custom",
+    "customHint": "Custom: days of the week or every N days",
+    "asleep": "The chore “sleeps” until someone presses “Needed!”. Then it goes to the next one in turn.",
+    "byTime": "By what time",
+    "ownTime": "Other time",
+    "timeToDo": "Time to do it",
+    "hour": "1 hour",
+    "threeHours": "3 hours",
+    "day": "Until midnight",
+    "difficulty": "Difficulty · the points it gives",
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard",
+    "who": "Who does it",
+    "queue": "Smart turns",
+    "queueDetails": "Around the room: whoever did it goes last",
+    "person": "One person",
+    "personDetails": "Pick a roommate",
+    "submit": "Add the chore · +{}",
+    "iconTitle": "Chore icon",
+    "iconDetails": "We picked “{}” by the name, you can change it",
+    "everyNDays": "Every N days",
+    "weekdays": "Weekdays",
+    "more": "More days",
+    "fewer": "Fewer days",
+    "timeTitle": "What time?"
+  },
+  "choreEdit": {
+    "author": "By {} · +{}",
+    "noAuthor": "+{}",
+    "schedule": "Schedule",
+    "queue": "Turns",
+    "difficulty": "Difficulty",
+    "pause": "Pause",
+    "pauseDetails": "The chore does not come up and the turns wait. For the holidays, say",
+    "noPause": "No pause",
+    "week": "1 week",
+    "untilDate": "Until a date…",
+    "until": "Until {}",
+    "note": "All roommates will see the changes.",
+    "delete": "Delete the chore",
+    "deleteTitle": "Delete “{}”?",
+    "deleteForAll": "The chore goes away for all roommates",
+    "deletePoints": "The points already earned stay",
+    "keep": "Keep it"
+  },
+  "templates": {
+    "title": "Where do you live?",
+    "details": "We give you a ready list of chores to adjust later",
+    "dorm": "Dorm",
+    "dormDetails": "Trash, dishes, floor, bathroom",
+    "flat": "Flat",
+    "flatDetails": "+ bills, vacuuming, windows",
+    "family": "Family",
+    "familyDetails": "Simple chores, for kids too",
+    "count": {
+      "one": "{} chore",
+      "other": "{} chores"
+    },
+    "trash": "Take out the trash",
+    "dishes": "Wash the dishes",
+    "stove": "Wipe the stove",
+    "floor": "Mop the floor",
+    "bathroom": "Clean the bathroom",
+    "plants": "Water the plants",
+    "towels": "Wash the towels",
+    "soap": "Buy sponges and soap",
+    "bills": "Pay the bills",
+    "vacuum": "Vacuum",
+    "windows": "Wash the windows",
+    "toys": "Put away the toys",
+    "pet": "Feed the pet",
+    "groceries": "Buy groceries"
   }
 }

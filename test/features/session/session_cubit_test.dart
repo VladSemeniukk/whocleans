@@ -27,7 +27,11 @@ void main() {
     await pumpEventQueue();
     expect(session.state, SessionNeedsRoom(backend.profile!));
 
-    await backend.roomRepository.create(name: '214', me: backend.profile!);
+    await backend.roomRepository.create(
+      name: '214',
+      me: backend.profile!,
+      chores: const [],
+    );
     await pumpEventQueue();
     expect(session.state, SessionInRoom(backend.profile!, 'new'));
 

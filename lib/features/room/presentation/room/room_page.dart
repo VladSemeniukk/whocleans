@@ -19,8 +19,7 @@ import '../room_cubit.dart';
 import '../widgets/invite_card.dart';
 import 'leave_room_cubit.dart';
 
-/// Figma `v2-07 Кімната`. The points and the rules of the room come with
-/// the chores.
+/// Figma `v2-07 Кімната`, without the rules of the room.
 class RoomPage extends StatelessWidget {
   const RoomPage({super.key, required this.myId, required this.onSignOut});
 
@@ -36,6 +35,8 @@ class RoomPage extends StatelessWidget {
         if (room.members.length == 1)
           LocaleKeys.room_leaveLast.tr()
         else ...[
+          LocaleKeys.room_leaveChores.tr(),
+          LocaleKeys.room_leavePoints.tr(),
           if (room.ownerId == myId) LocaleKeys.room_leaveAdmin.tr(),
           LocaleKeys.room_leaveReturn.tr(),
         ],

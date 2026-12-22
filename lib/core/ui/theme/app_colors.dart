@@ -31,6 +31,14 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.outline,
     required this.statusDanger,
     required this.statusDangerSoft,
+    required this.bgHighlight,
+    required this.accentOrangeSoft,
+    required this.accentSecondaryFaint,
+    required this.accentTertiaryMuted,
+    required this.sceneBlob,
+    required this.sceneFloor,
+    required this.scenePink,
+    required this.statusOverdue,
   });
 
   /// `bg/base`. The screen background.
@@ -92,6 +100,30 @@ class AppColors extends ThemeExtension<AppColors> {
   /// What a dangerous action leads to. Not a Figma variable yet.
   final Color statusDangerSoft;
 
+  /// My own chores in the week list. Not a Figma variable yet.
+  final Color bgHighlight;
+
+  /// The chosen difficulty. Not a Figma variable yet.
+  final Color accentOrangeSoft;
+
+  /// The summary of a schedule, a chore icon. Not a Figma variable yet.
+  final Color accentSecondaryFaint;
+
+  /// The family template. Not a Figma variable yet.
+  final Color accentTertiaryMuted;
+
+  /// The far spots behind the pig on the home screen. Not a Figma variable yet.
+  final Color sceneBlob;
+
+  /// What the pig stands on there. Not a Figma variable yet.
+  final Color sceneFloor;
+
+  /// The pink spot there. Not a Figma variable yet.
+  final Color scenePink;
+
+  /// The outline of a late chore. Not a Figma variable yet.
+  final Color statusOverdue;
+
   static const light = AppColors(
     bgBase: AppPalette.cream50,
     bgSurface: AppPalette.white,
@@ -112,6 +144,14 @@ class AppColors extends ThemeExtension<AppColors> {
     outline: AppPalette.ink900,
     statusDanger: AppPalette.red500,
     statusDangerSoft: AppPalette.red100,
+    bgHighlight: AppPalette.orange50,
+    accentOrangeSoft: AppPalette.orange200,
+    accentSecondaryFaint: AppPalette.teal50,
+    accentTertiaryMuted: AppPalette.violet300,
+    sceneBlob: AppPalette.teal200,
+    sceneFloor: AppPalette.teal300,
+    scenePink: AppPalette.pink100,
+    statusOverdue: AppPalette.pink500,
   );
 
   @override
@@ -135,6 +175,14 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? outline,
     Color? statusDanger,
     Color? statusDangerSoft,
+    Color? bgHighlight,
+    Color? accentOrangeSoft,
+    Color? accentSecondaryFaint,
+    Color? accentTertiaryMuted,
+    Color? sceneBlob,
+    Color? sceneFloor,
+    Color? scenePink,
+    Color? statusOverdue,
   }) => AppColors(
     bgBase: bgBase ?? this.bgBase,
     bgSurface: bgSurface ?? this.bgSurface,
@@ -155,6 +203,14 @@ class AppColors extends ThemeExtension<AppColors> {
     outline: outline ?? this.outline,
     statusDanger: statusDanger ?? this.statusDanger,
     statusDangerSoft: statusDangerSoft ?? this.statusDangerSoft,
+    bgHighlight: bgHighlight ?? this.bgHighlight,
+    accentOrangeSoft: accentOrangeSoft ?? this.accentOrangeSoft,
+    accentSecondaryFaint: accentSecondaryFaint ?? this.accentSecondaryFaint,
+    accentTertiaryMuted: accentTertiaryMuted ?? this.accentTertiaryMuted,
+    sceneBlob: sceneBlob ?? this.sceneBlob,
+    sceneFloor: sceneFloor ?? this.sceneFloor,
+    scenePink: scenePink ?? this.scenePink,
+    statusOverdue: statusOverdue ?? this.statusOverdue,
   );
 
   @override
@@ -181,6 +237,17 @@ class AppColors extends ThemeExtension<AppColors> {
       outline: mix(outline, other.outline),
       statusDanger: mix(statusDanger, other.statusDanger),
       statusDangerSoft: mix(statusDangerSoft, other.statusDangerSoft),
+      bgHighlight: mix(bgHighlight, other.bgHighlight),
+      accentOrangeSoft: mix(accentOrangeSoft, other.accentOrangeSoft),
+      accentSecondaryFaint: mix(
+        accentSecondaryFaint,
+        other.accentSecondaryFaint,
+      ),
+      accentTertiaryMuted: mix(accentTertiaryMuted, other.accentTertiaryMuted),
+      sceneBlob: mix(sceneBlob, other.sceneBlob),
+      sceneFloor: mix(sceneFloor, other.sceneFloor),
+      scenePink: mix(scenePink, other.scenePink),
+      statusOverdue: mix(statusOverdue, other.statusOverdue),
     );
   }
 }

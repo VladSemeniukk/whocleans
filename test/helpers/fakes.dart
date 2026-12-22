@@ -5,6 +5,10 @@ import 'package:whocleans/core/result/failure.dart';
 import 'package:whocleans/core/result/result.dart';
 import 'package:whocleans/features/auth/domain/auth_repository.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
+import 'package:whocleans/features/chores/domain/chore_repository.dart';
+import 'package:whocleans/features/chores/domain/entities/chore.dart';
+import 'package:whocleans/features/chores/domain/entities/done_chore.dart';
+import 'package:whocleans/features/chores/domain/entities/schedule.dart';
 import 'package:whocleans/features/profile/domain/entities/pig.dart';
 import 'package:whocleans/features/profile/domain/entities/profile.dart';
 import 'package:whocleans/features/profile/domain/profile_repository.dart';
@@ -12,20 +16,32 @@ import 'package:whocleans/features/room/domain/entities/room.dart';
 import 'package:whocleans/features/room/domain/entities/room_code.dart';
 import 'package:whocleans/features/room/domain/room_repository.dart';
 
-/// The backend in memory, for one phone. The three repositories share it,
-/// as the real ones share Firebase.
+/// The backend in memory, for one phone. The repositories share it, as
+/// the real ones share Firebase.
 class FakeBackend {
-  FakeBackend({this.user, this.profile, Room? room})
-    : rooms = {?room?.id: ?room};
+  FakeBackend({
+    this.user,
+    this.profile,
+    Room? room,
+    List<Chore> chores = const [],
+    List<DoneChore> done = const [],
+  }) : rooms = {?room?.id: ?room},
+       chores = [...chores],
+       done = [...done];
 
   AuthUser? user;
   Profile? profile;
   final Map<String, Room> rooms;
+
+  /// Of the only room.
+  final List<Chore> chores;
+  final List<DoneChore> done;
   final _changes = StreamController<void>.broadcast(sync: true);
 
   late final AuthRepository auth = _FakeAuth(this);
   late final ProfileRepository profiles = _FakeProfiles(this);
   late final RoomRepository roomRepository = _FakeRooms(this);
+  late final ChoreRepository choreRepository = _FakeChores(this);
 
   void changed() => _changes.add(null);
 
@@ -116,7 +132,11 @@ class _FakeRooms implements RoomRepository {
   Future<Result<void>> create({
     required String name,
     required Profile me,
+    required List<ChoreDraft> chores,
   }) async {
+    _backend.chores.addAll([
+      for (final (i, draft) in chores.indexed) _choreOf(draft, i, me.id),
+    ]);
     _backend.rooms['new'] = Room(
       id: 'new',
       name: name,
@@ -153,4 +173,138 @@ class _FakeRooms implements RoomRepository {
     _backend.setRoom(_backend.profile!, null);
     return const Ok(null);
   }
+}
+
+Chore _choreOf(ChoreDraft draft, int offset, String myId) => Chore(
+  id: 'chore$offset',
+  title: draft.title,
+  icon: draft.icon,
+  points: draft.points,
+  schedule: draft.schedule,
+  createdBy: myId,
+  dueAt: draft.firstDue(DateTime.now()),
+  offset: offset,
+  assigneeId: draft.assigneeId,
+);
+
+class _FakeChores implements ChoreRepository {
+  _FakeChores(this._backend);
+
+  final FakeBackend _backend;
+
+  void _replace(String id, Chore? Function(Chore chore) change) {
+    final i = _backend.chores.indexWhere((chore) => chore.id == id);
+    final chore = change(_backend.chores.removeAt(i));
+    if (chore != null) _backend.chores.insert(i, chore);
+    _backend.changed();
+  }
+
+  @override
+  Stream<Result<List<Chore>>> watch(String roomId) =>
+      _backend.live(() => Ok([..._backend.chores]));
+
+  @override
+  Stream<Result<List<DoneChore>>> watchDone(String roomId, DateTime monday) =>
+      _backend.live(() => Ok([..._backend.done]));
+
+  @override
+  Future<Result<void>> create({
+    required String roomId,
+    required ChoreDraft draft,
+    required int offset,
+    required String myId,
+  }) async {
+    _backend
+      ..chores.add(_choreOf(draft, offset, myId))
+      ..changed();
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> save({
+    required String roomId,
+    required Chore chore,
+  }) async {
+    _replace(chore.id, (_) => chore);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> delete({
+    required String roomId,
+    required String id,
+  }) async {
+    _replace(id, (_) => null);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> complete({
+    required String roomId,
+    required Chore chore,
+    required String userId,
+  }) async {
+    final now = DateTime.now();
+    final members = [
+      for (final member in _backend.rooms[roomId]!.members) member.id,
+    ];
+    _backend.done.add(
+      DoneChore(
+        title: chore.title,
+        icon: chore.icon,
+        points: chore.points,
+        by: userId,
+        at: now.toUtc(),
+      ),
+    );
+    _replace(
+      chore.id,
+      (chore) => chore.schedule is Once
+          ? null
+          : _with(
+              chore,
+              dueAt: chore.dueAfter(now),
+              queue: chore.queueAfter(userId, members),
+              lastDone: LastDone(by: userId, at: now.toUtc()),
+            ),
+    );
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> call({
+    required String roomId,
+    required Chore chore,
+  }) async {
+    _replace(
+      chore.id,
+      (chore) => _with(
+        chore,
+        dueAt: (chore.schedule as AsNeeded).due(DateTime.now()),
+        queue: chore.queue,
+        lastDone: chore.lastDone,
+      ),
+    );
+    return const Ok(null);
+  }
+
+  Chore _with(
+    Chore chore, {
+    required DateTime? dueAt,
+    required List<String> queue,
+    required LastDone? lastDone,
+  }) => Chore(
+    id: chore.id,
+    title: chore.title,
+    icon: chore.icon,
+    points: chore.points,
+    schedule: chore.schedule,
+    createdBy: chore.createdBy,
+    dueAt: dueAt,
+    queue: queue,
+    offset: chore.offset,
+    assigneeId: chore.assigneeId,
+    pausedUntil: chore.pausedUntil,
+    lastDone: lastDone,
+  );
 }

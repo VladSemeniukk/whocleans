@@ -1,0 +1,114 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../domain/entities/chore.dart';
+import '../../domain/entities/schedule.dart';
+
+/// `rooms/{roomId}/chores/{choreId}`.
+abstract final class ChoreDto {
+  static CollectionReference<Map<String, dynamic>> collection(
+    DocumentReference<Map<String, dynamic>> room,
+  ) => room.collection('chores');
+
+  static Map<String, Object?> create(
+    ChoreDraft draft, {
+    required int offset,
+    required String myId,
+    required DateTime now,
+  }) => {
+    'title': draft.title,
+    'icon': draft.icon.name,
+    'points': draft.points,
+    'schedule': _schedule(draft.schedule),
+    'assigneeId': draft.assigneeId,
+    'dueAt': _time(draft.firstDue(now)),
+    'pausedUntil': null,
+    'queue': const <String>[],
+    'offset': offset,
+    'lastDone': null,
+    'createdBy': myId,
+    'createdAt': FieldValue.serverTimestamp(),
+  };
+
+  /// What a neighbour can change.
+  static Map<String, Object?> edit(Chore chore) => {
+    'title': chore.title,
+    'icon': chore.icon.name,
+    'points': chore.points,
+    'schedule': _schedule(chore.schedule),
+    'assigneeId': chore.assigneeId,
+    'dueAt': _time(chore.dueAt),
+    'pausedUntil': _time(chore.pausedUntil),
+  };
+
+  static Map<String, Object?> complete({
+    required String userId,
+    required List<String> queue,
+    required DateTime? dueAt,
+  }) => {
+    'dueAt': _time(dueAt),
+    'queue': queue,
+    'lastDone': {'by': userId, 'at': FieldValue.serverTimestamp()},
+  };
+
+  static Map<String, Object?> call(DateTime dueAt) => {'dueAt': _time(dueAt)};
+
+  static Chore parse(String id, Map<String, Object?> data) => Chore(
+    id: id,
+    title: data['title']! as String,
+    icon: ChoreIcon.parse(data['icon']),
+    points: data['points']! as int,
+    schedule: _parseSchedule(data['schedule']! as Map<String, Object?>),
+    createdBy: data['createdBy']! as String,
+    dueAt: _parseTime(data['dueAt']),
+    queue: (data['queue']! as List<Object?>).cast<String>(),
+    offset: data['offset']! as int,
+    assigneeId: data['assigneeId'] as String?,
+    pausedUntil: _parseTime(data['pausedUntil']),
+    lastDone: switch (data['lastDone']) {
+      final Map<String, Object?> done => LastDone(
+        by: done['by']! as String,
+        at: _parseTime(done['at'])!,
+      ),
+      _ => null,
+    },
+  );
+
+  static Map<String, Object?> _schedule(Schedule schedule) =>
+      switch (schedule) {
+        Once(:final deadline) => {'type': 'once', 'deadline': deadline},
+        EveryDays(:final days, :final deadline) => {
+          'type': 'everyDays',
+          'days': days,
+          'deadline': deadline,
+        },
+        Weekdays(:final days, :final deadline) => {
+          'type': 'weekdays',
+          'days': days,
+          'deadline': deadline,
+        },
+        AsNeeded(:final within) => {'type': 'asNeeded', 'within': within.name},
+      };
+
+  static Schedule _parseSchedule(Map<String, Object?> data) =>
+      switch (data['type']) {
+        'once' => Once(data['deadline']! as int),
+        'everyDays' => EveryDays(
+          data['days']! as int,
+          data['deadline']! as int,
+        ),
+        'weekdays' => Weekdays(
+          (data['days']! as List<Object?>).cast<int>(),
+          data['deadline']! as int,
+        ),
+        'asNeeded' => AsNeeded(
+          TimeToDo.values.asNameMap()[data['within']] ?? TimeToDo.day,
+        ),
+        final type => throw FormatException('Unknown schedule: $type'),
+      };
+
+  static Timestamp? _time(DateTime? time) =>
+      time == null ? null : Timestamp.fromDate(time);
+
+  static DateTime? _parseTime(Object? time) =>
+      (time as Timestamp?)?.toDate().toUtc();
+}

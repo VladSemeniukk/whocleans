@@ -1,0 +1,248 @@
+import 'package:equatable/equatable.dart';
+
+import 'schedule.dart';
+
+/// In the order of the picker. The names are stored in Firestore and checked
+/// by the security rules: don't rename them.
+enum ChoreIcon {
+  trash,
+  dishes,
+  floor,
+  vacuum,
+  windows,
+  bathroom,
+  stove,
+  plants,
+  laundry,
+  shopping,
+  pet,
+  other;
+
+  /// An icon from a newer app version shows as the star.
+  static ChoreIcon parse(Object? name) => values.asNameMap()[name] ?? other;
+
+  /// The icon for a [title] in Ukrainian or English, or the star.
+  static ChoreIcon guess(String title) {
+    final text = title.toLowerCase();
+    for (final MapEntry(key: icon, value: roots) in _roots.entries) {
+      if (roots.any(text.contains)) return icon;
+    }
+    return other;
+  }
+
+  // The first match wins: «помити посуд» is about the dishes.
+  static const _roots = {
+    trash: ['смітт', 'trash', 'garbage', 'rubbish'],
+    vacuum: ['пилосос', 'vacuum'],
+    pet: ['кот', 'кіт', 'киць', 'собак', 'твар', 'пес', 'pet', 'cat', 'dog'],
+    windows: ['вікн', 'дзеркал', 'window', 'mirror'],
+    plants: ['квіт', 'рослин', 'вазон', 'plant', 'flower'],
+    laundry: ['прання', 'попрати', 'рушник', 'білизн', 'laundry', 'towel'],
+    shopping: ['купити', 'покупк', 'продукт', 'buy', 'shop', 'groceries'],
+    stove: ['плит', 'духовк', 'stove', 'oven'],
+    bathroom: ['санвуз', 'туалет', 'унітаз', 'ванн', 'душ', 'bath', 'toilet'],
+    dishes: ['посуд', 'тарілк', 'dish', 'plates'],
+    floor: ['підлог', 'підмес', 'floor', 'mop', 'sweep'],
+  };
+}
+
+/// What a chore gives: easy, medium, hard.
+const chorePoints = [1, 3, 5];
+
+/// What a neighbour fills in for a new chore.
+class ChoreDraft extends Equatable {
+  const ChoreDraft({
+    required this.title,
+    required this.icon,
+    required this.points,
+    required this.schedule,
+    this.assigneeId,
+    this.startsIn = 0,
+  });
+
+  /// The same limit is in the security rules.
+  static const maxTitle = 40;
+
+  final String title;
+  final ChoreIcon icon;
+  final int points;
+  final Schedule schedule;
+
+  /// Always this neighbour, instead of turns.
+  final String? assigneeId;
+
+  /// Puts the first time off by this many days, so the weekly chores of a new
+  /// room don't all come on the first day.
+  final int startsIn;
+
+  ChoreDraft worth(int points) => ChoreDraft(
+    title: title,
+    icon: icon,
+    points: points,
+    schedule: schedule,
+    assigneeId: assigneeId,
+    startsIn: startsIn,
+  );
+
+  /// `null` for a chore that waits to be called for.
+  DateTime? firstDue(DateTime now) => switch (schedule) {
+    final TimedSchedule timed => timed.first(
+      DateTime(now.year, now.month, now.day + startsIn, now.hour, now.minute),
+    ),
+    AsNeeded() => null,
+  };
+
+  @override
+  List<Object?> get props => [
+    title,
+    icon,
+    points,
+    schedule,
+    assigneeId,
+    startsIn,
+  ];
+}
+
+class LastDone extends Equatable {
+  const LastDone({required this.by, required this.at});
+
+  final String by;
+  final DateTime at;
+
+  @override
+  List<Object?> get props => [by, at];
+}
+
+class Chore extends Equatable {
+  const Chore({
+    required this.id,
+    required this.title,
+    required this.icon,
+    required this.points,
+    required this.schedule,
+    required this.createdBy,
+    this.dueAt,
+    this.queue = const [],
+    this.offset = 0,
+    this.assigneeId,
+    this.pausedUntil,
+    this.lastDone,
+  });
+
+  final String id;
+  final String title;
+  final ChoreIcon icon;
+  final int points;
+  final Schedule schedule;
+  final String createdBy;
+
+  /// The current deadline, in UTC like every stored time. `null` while a
+  /// chore «as needed» sleeps.
+  final DateTime? dueAt;
+
+  /// Who does it next, first to last, as of the last time it was done. Read
+  /// it through [order]: neighbours come and go.
+  final List<String> queue;
+
+  /// The number of the chore in the room. Spreads the turns, see [order].
+  final int offset;
+
+  /// Always this neighbour, instead of turns.
+  final String? assigneeId;
+  final DateTime? pausedUntil;
+  final LastDone? lastDone;
+
+  /// The queue of those who live here now ([members], in the order they
+  /// came). Nothing is written when somebody joins or leaves:
+  ///
+  /// - who left is skipped, so the turn is with the next one;
+  /// - who is new takes the place [offset] gives, a different one in each
+  ///   chore. That is an even share of the chores, not all or none of them.
+  List<String> order(List<String> members) {
+    final order = [
+      for (final id in queue)
+        if (members.contains(id)) id,
+    ];
+    for (final id in members) {
+      if (!order.contains(id)) order.insert(offset % (order.length + 1), id);
+    }
+    return order;
+  }
+
+  /// Who does it the [time]-th time from now, 0 being the current one.
+  String turn(List<String> members, [int time = 0]) {
+    if (members.contains(assigneeId)) return assigneeId!;
+    final ids = order(members);
+    return ids[time % ids.length];
+  }
+
+  /// The queue once [userId] has done it: they go to the end. Whose turn it
+  /// was stays first if somebody helped them out.
+  List<String> queueAfter(String userId, List<String> members) => [
+    ...order(members).where((id) => id != userId),
+    userId,
+  ];
+
+  /// The deadline after [doneAt], or `null` when it sleeps again.
+  DateTime? dueAfter(DateTime doneAt) => switch ((schedule, dueAt)) {
+    (final TimedSchedule timed, final due?) => timed.next(
+      due: due.toLocal(),
+      doneAt: doneAt,
+    ),
+    _ => null,
+  };
+
+  bool isPaused(DateTime now) => pausedUntil?.isAfter(now) ?? false;
+
+  /// This chore with the changes of a neighbour. The deadline moves only if
+  /// the schedule or the pause did.
+  Chore edited({
+    required String title,
+    required ChoreIcon icon,
+    required int points,
+    required Schedule schedule,
+    required String? assigneeId,
+    required DateTime? pausedUntil,
+    required DateTime now,
+  }) {
+    final moves = schedule != this.schedule || pausedUntil != this.pausedUntil;
+    final paused = pausedUntil != null && pausedUntil.isAfter(now);
+    return Chore(
+      id: id,
+      title: title,
+      icon: icon,
+      points: points,
+      schedule: schedule,
+      createdBy: createdBy,
+      dueAt: moves
+          ? switch (schedule) {
+              final TimedSchedule timed => timed.first(
+                paused ? pausedUntil.toLocal() : now,
+              ),
+              AsNeeded() => null,
+            }
+          : dueAt,
+      queue: queue,
+      offset: offset,
+      assigneeId: assigneeId,
+      pausedUntil: pausedUntil,
+      lastDone: lastDone,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    title,
+    icon,
+    points,
+    schedule,
+    createdBy,
+    dueAt,
+    queue,
+    offset,
+    assigneeId,
+    pausedUntil,
+    lastDone,
+  ];
+}

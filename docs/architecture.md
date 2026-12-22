@@ -38,7 +38,14 @@ lib/
 
 Папки шарів створюємо, коли в них є що покласти.
 
-**Між фічами:** фіча не імпортує `data/` іншої, лише її `domain/`. Винятки: спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`) і `RoomCubit`, бо кімнату показує багато екранів. Переходи йдуть через `app/router/routes.dart`.
+**Між фічами:** фіча не імпортує `data/` іншої, лише її `domain/`. Винятки:
+
+- спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`, `TurnCard`, `PointsText`);
+- `RoomCubit`, `ChoresCubit` і `ChoreActionCubit`: кімнату і справи показують головна, рейтинг і вкладка справ;
+- `NewChorePage`: ту саму форму відкриває створення кімнати;
+- `RoomRepositoryImpl` бере `ChoreDto` і `WeekDto` з `chores/data`: кімната створюється і зникає разом зі справами, однією транзакцією.
+
+Переходи йдуть через `app/router/routes.dart`.
 
 **Імена:** entity без суфікса (`Chore`), DTO з суфіксом (`ChoreDto`), use case з суфіксом (`CompleteChoreUseCase`).
 
@@ -104,7 +111,3 @@ abstract class ChoresState with _$ChoresState {
 | Use cases, Cubit | `registerFactory` |
 
 Кожна фіча має `register<Feature>(GetIt sl)`, усі вони викликаються в `app/di.dart`.
-
-## Ще не вирішено
-
-Структура бази Firestore, правила доступу і стан сесії: узгоджуємо перед стадією 2.

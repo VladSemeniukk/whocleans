@@ -5,9 +5,9 @@ import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 import 'pressable.dart';
 
-enum AppButtonKind { dark, accent, danger, outlined, text }
+enum AppButtonKind { dark, accent, orange, danger, outlined, text }
 
-/// The wide button at the bottom of a screen.
+/// The button at the bottom of a screen.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -15,7 +15,9 @@ class AppButton extends StatelessWidget {
     required this.onTap,
     this.kind = AppButtonKind.dark,
     this.icon,
+    this.trailing,
     this.busy = false,
+    this.hug = false,
   });
 
   final String label;
@@ -25,8 +27,14 @@ class AppButton extends StatelessWidget {
   final AppButtonKind kind;
   final Widget? icon;
 
+  /// After the label.
+  final Widget? trailing;
+
   /// Shows a spinner and takes no taps.
   final bool busy;
+
+  /// As wide as the text, not as the screen.
+  final bool hug;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +42,7 @@ class AppButton extends StatelessWidget {
     final (background, foreground) = switch (kind) {
       AppButtonKind.dark => (c.bgInverse, c.textOnAccent),
       AppButtonKind.accent => (c.accentPrimary, c.textOnAccent),
+      AppButtonKind.orange => (c.accentOrange, c.textOnAccent),
       AppButtonKind.danger => (c.statusDanger, c.textOnAccent),
       AppButtonKind.outlined => (c.bgSurface, c.textPrimary),
       AppButtonKind.text => (null, c.textPrimary),
@@ -54,7 +63,7 @@ class AppButton extends StatelessWidget {
               horizontal: AppSpacing.s20,
               vertical: AppSpacing.s12,
             ),
-            alignment: Alignment.center,
+            alignment: hug ? null : Alignment.center,
             decoration: BoxDecoration(
               color: background,
               borderRadius: BorderRadius.circular(AppRadius.full),
@@ -84,6 +93,7 @@ class AppButton extends StatelessWidget {
                           ),
                         ),
                       ),
+                      ?trailing,
                     ],
                   ),
           ),
