@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
+import '../../../../core/ui/widgets/wheel_icon.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../profile/presentation/widgets/pig_avatar.dart';
 import '../../domain/chore_board.dart';
+import '../../domain/entities/chore.dart';
 import '../../domain/entities/done_chore.dart';
 import '../chore_action_cubit.dart';
 import 'chore_card.dart';
@@ -25,13 +27,17 @@ class TurnCard extends StatelessWidget {
     super.key,
     required this.board,
     required this.roomId,
+    required this.onWheel,
   });
 
   final Turn turn;
   final ChoreBoard board;
   final String roomId;
 
-  bool get _mine => turn.member.id == board.myId;
+  /// Opens the wheel for a chore that waits for it.
+  final void Function(Chore chore) onWheel;
+
+  bool get _mine => turn.member?.id == board.myId;
 
   void _complete(ChoreActionCubit cubit) {
     unawaited(HapticFeedback.mediumImpact());
@@ -43,13 +49,19 @@ class TurnCard extends StatelessWidget {
   Future<void> _ask(BuildContext context) async {
     // The card is gone if a neighbour does the chore while the sheet is open.
     final cubit = context.read<ChoreActionCubit>();
-    final confirmed = await showDoChoreSheet(
+    final answer = await showDoChoreSheet(
       context,
       turn: turn,
       mine: _mine,
       now: board.now,
     );
-    if (confirmed) _complete(cubit);
+    switch (answer) {
+      case DoChoreAnswer.done:
+        _complete(cubit);
+      case DoChoreAnswer.spin:
+        onWheel(turn.chore);
+      case null:
+    }
   }
 
   @override
@@ -84,11 +96,15 @@ class TurnCard extends StatelessWidget {
       ),
       child: ChoreCard(
         title: turn.chore.title,
-        details: _mine && !late
+        details: _mine && !late && !turn.spun
             ? due
-            : '${_mine ? LocaleKeys.chores_you.tr() : turn.member.name} · $due',
+            : [
+                ChoreText.who(turn, board.myId),
+                if (turn.spun) LocaleKeys.wheel_byWheel.tr(),
+                due,
+              ].join(' · '),
         look: late ? ChoreCardLook.late : ChoreCardLook.plain,
-        leading: PigAvatar(turn.member.pig, size: 40),
+        leading: TurnAvatar(turn),
         trailing: running
             ? const SizedBox.square(
                 dimension: 22,
@@ -99,6 +115,19 @@ class TurnCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Who does it, or the wheel until it decides.
+class TurnAvatar extends StatelessWidget {
+  const TurnAvatar(this.turn, {super.key});
+
+  final Turn turn;
+
+  @override
+  Widget build(BuildContext context) => switch (turn.member) {
+    null => const WheelIcon(size: 40),
+    final member => PigAvatar(member.pig, size: 40),
+  };
 }
 
 /// A chore somebody did today.

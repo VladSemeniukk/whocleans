@@ -9,11 +9,13 @@ import '../../../core/ui/widgets/pressable.dart';
 import '../../../gen/assets.gen.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../../chores/domain/chore_board.dart';
+import '../../chores/domain/entities/chore.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
 import '../../chores/presentation/widgets/skeleton.dart';
 import '../../chores/presentation/widgets/turn_card.dart';
 import '../../room/domain/entities/room.dart';
 import '../../room/presentation/widgets/invite_card.dart';
+import '../../wheel/presentation/widgets/wheel_locked_card.dart';
 import 'widgets/duty_week.dart';
 import 'widgets/home_scene.dart';
 import 'widgets/my_turn_card.dart';
@@ -28,12 +30,14 @@ class HomePage extends StatelessWidget {
     required this.onRoom,
     required this.onChores,
     required this.onCompleted,
+    required this.onWheel,
   });
 
   final String myId;
   final VoidCallback onRoom;
   final VoidCallback onChores;
   final void Function(int points) onCompleted;
+  final void Function(Chore chore) onWheel;
 
   @override
   Widget build(BuildContext context) => ChoreActionListener(
@@ -132,6 +136,8 @@ class HomePage extends StatelessWidget {
             InviteCard(room),
             const SizedBox(height: AppSpacing.s20),
             _chores(room, board),
+            const SizedBox(height: AppSpacing.s16),
+            const WheelLockedCard(),
           ],
         ),
       ),
@@ -141,7 +147,7 @@ class HomePage extends StatelessWidget {
   /// [week]: with who is on duty when. Alone there is nothing to compare.
   Widget _chores(Room room, ChoreBoard board, {bool week = false}) {
     final my = board.today
-        .where((turn) => turn.member.id == board.myId)
+        .where((turn) => turn.member?.id == board.myId)
         .firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,7 +167,8 @@ class HomePage extends StatelessWidget {
         ],
         _RoomChoresTitle(board.today.length, onAll: onChores),
         for (final turn in board.today)
-          if (turn != my) TurnCard(turn, board: board, roomId: room.id),
+          if (turn != my)
+            TurnCard(turn, board: board, roomId: room.id, onWheel: onWheel),
       ],
     );
   }

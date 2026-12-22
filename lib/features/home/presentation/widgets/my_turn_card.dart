@@ -47,6 +47,8 @@ class MyTurnCard extends StatelessWidget {
           Text(
             (board.isOverdue(turn)
                     ? LocaleKeys.home_yourTurnLate
+                    : turn.spun
+                    ? LocaleKeys.home_wheelTurn
                     : LocaleKeys.home_yourTurn)
                 .tr(),
             style: AppTextStyles.tab

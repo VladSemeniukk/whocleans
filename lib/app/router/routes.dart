@@ -5,7 +5,8 @@ abstract final class Routes {
   static const rating = '/rating';
   static const chores = '/chores';
 
-  /// Opens over the tabs, full screen.
+  /// Opens over the tabs, full screen. Takes the id of a chore as `extra`, or
+  /// nothing for the most urgent one.
   static const wheel = '/wheel';
 
   /// The room with its neighbours, over the tabs too.

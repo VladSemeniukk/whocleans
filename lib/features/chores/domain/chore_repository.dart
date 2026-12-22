@@ -31,4 +31,13 @@ abstract interface class ChoreRepository {
 
   /// «Треба!»: wakes up a chore «as needed».
   Future<Result<void>> call({required String roomId, required Chore chore});
+
+  /// Stores what the wheel decided about the chore [id] and gives what stands:
+  /// the result of a neighbour if they were faster. `ConflictFailure` when the
+  /// chore is no longer waiting for that deadline.
+  Future<Result<Spin>> spin({
+    required String roomId,
+    required String id,
+    required Spin spin,
+  });
 }

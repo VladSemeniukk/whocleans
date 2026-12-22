@@ -63,7 +63,10 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
   late var _icon = widget.chore.icon;
   late var _points = widget.chore.points;
   late var _schedule = widget.chore.schedule;
-  late var _assigneeId = widget.chore.assigneeId;
+  late Performer _performer = (
+    assigneeId: widget.chore.assigneeId,
+    byWheel: widget.chore.byWheel,
+  );
 
   // One that is over counts as none.
   late final _oldPause = widget.chore.isPaused(widget.board.now)
@@ -91,7 +94,8 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
         icon: _icon,
         points: _points,
         schedule: _schedule,
-        assigneeId: _assigneeId,
+        assigneeId: _performer.assigneeId,
+        byWheel: _performer.byWheel,
         // An old pause left as it was does not move the deadline.
         pausedUntil: _pause == _oldPause ? widget.chore.pausedUntil : _pause,
         now: DateTime.now(),
@@ -138,15 +142,15 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
     final picked = await showPickerSheet(
       context,
       title: LocaleKeys.choreForm_who.tr(),
-      value: _assigneeId,
+      value: _performer,
       builder: (value, onChanged) => PerformerPicker(
         members: widget.board.members,
-        assigneeId: value,
+        performer: value,
         onChanged: onChanged,
       ),
     );
     if (picked case (final value,) when mounted) {
-      setState(() => _assigneeId = value);
+      setState(() => _performer = value);
     }
   }
 
@@ -169,9 +173,13 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
     final state = context.watch<SaveChoreCubit>().state;
     final board = widget.board;
     final author = board.member(widget.chore.createdBy)?.name;
-    final order =
-        board.member(_assigneeId ?? '')?.name ??
-        board.orderOf(widget.chore).map((member) => member.name).join(' → ');
+    final order = _performer.byWheel
+        ? LocaleKeys.choreForm_wheel.tr()
+        : board.member(_performer.assigneeId ?? '')?.name ??
+              board
+                  .orderOf(widget.chore)
+                  .map((member) => member.name)
+                  .join(' → ');
     return BlocListener<SaveChoreCubit, SubmitState>(
       listenWhen: (_, state) => state.status == SubmitStatus.done,
       listener: (context, _) => Navigator.of(context).pop(),

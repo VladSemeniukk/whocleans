@@ -56,7 +56,7 @@ void main() {
     now: now,
   );
   List<String> names(Iterable<Turn> turns) => [
-    for (final turn in turns) '${turn.chore.id} ${turn.member.id}',
+    for (final turn in turns) '${turn.chore.id} ${turn.member?.id}',
   ];
 
   test('splits today into overdue, mine and the neighbours', () {

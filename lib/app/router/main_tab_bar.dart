@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../core/ui/theme/app_dimens.dart';
 import '../../core/ui/theme/app_text_styles.dart';
 import '../../core/ui/widgets/pressable.dart';
 import '../../core/ui/widgets/themed_svg.dart';
+import '../../core/ui/widgets/wheel_icon.dart';
 import '../../gen/assets.gen.dart';
 import '../../gen/locale_keys.gen.dart';
 
@@ -208,13 +208,9 @@ class _WheelButton extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         scale: 0.9,
-        child: Container(
-          width: 66,
-          height: 66,
-          padding: const EdgeInsets.all(14),
+        child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: c.bgInverse,
             boxShadow: [
               BoxShadow(
                 color: c.accentOrange.withValues(alpha: 0.45),
@@ -223,41 +219,9 @@ class _WheelButton extends StatelessWidget {
               ),
             ],
           ),
-          child: CustomPaint(
-            painter: _WheelPainter(
-              // Clockwise from the right, as in Figma.
-              segments: [
-                c.accentSecondary,
-                c.accentOrange,
-                c.accentTertiary,
-                c.accentHighlight,
-              ],
-              hub: c.bgSurface,
-            ),
-          ),
+          child: const WheelIcon(size: 66),
         ),
       ),
     );
   }
-}
-
-class _WheelPainter extends CustomPainter {
-  const _WheelPainter({required this.segments, required this.hub});
-
-  final List<Color> segments;
-  final Color hub;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final sweep = 2 * math.pi / segments.length;
-    for (final (i, color) in segments.indexed) {
-      canvas.drawArc(rect, i * sweep, sweep, true, Paint()..color = color);
-    }
-    canvas.drawCircle(rect.center, 5, Paint()..color = hub);
-  }
-
-  @override
-  bool shouldRepaint(_WheelPainter old) =>
-      old.hub != hub || !listEquals(old.segments, segments);
 }

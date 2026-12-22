@@ -20,6 +20,7 @@ abstract final class ChoreDto {
     'points': draft.points,
     'schedule': _schedule(draft.schedule),
     'assigneeId': draft.assigneeId,
+    'byWheel': draft.byWheel,
     'dueAt': _time(draft.firstDue(now)),
     'pausedUntil': null,
     'queue': const <String>[],
@@ -36,6 +37,7 @@ abstract final class ChoreDto {
     'points': chore.points,
     'schedule': _schedule(chore.schedule),
     'assigneeId': chore.assigneeId,
+    'byWheel': chore.byWheel,
     'dueAt': _time(chore.dueAt),
     'pausedUntil': _time(chore.pausedUntil),
   };
@@ -52,6 +54,16 @@ abstract final class ChoreDto {
 
   static Map<String, Object?> call(DateTime dueAt) => {'dueAt': _time(dueAt)};
 
+  static Map<String, Object?> spin(Spin spin) => {
+    'spin': {
+      'dueAt': _time(spin.dueAt),
+      'among': spin.among,
+      'winner': spin.winner,
+      'by': spin.by,
+      'at': FieldValue.serverTimestamp(),
+    },
+  };
+
   static Chore parse(String id, Map<String, Object?> data) => Chore(
     id: id,
     title: data['title']! as String,
@@ -63,6 +75,17 @@ abstract final class ChoreDto {
     queue: (data['queue']! as List<Object?>).cast<String>(),
     offset: data['offset']! as int,
     assigneeId: data['assigneeId'] as String?,
+    // Chores from before the wheel have neither.
+    byWheel: data['byWheel'] as bool? ?? false,
+    spin: switch (data['spin']) {
+      final Map<String, Object?> spin => Spin(
+        dueAt: _parseTime(spin['dueAt'])!,
+        among: (spin['among']! as List<Object?>).cast<String>(),
+        winner: spin['winner']! as String,
+        by: spin['by']! as String,
+      ),
+      _ => null,
+    },
     pausedUntil: _parseTime(data['pausedUntil']),
     lastDone: switch (data['lastDone']) {
       final Map<String, Object?> done => LastDone(

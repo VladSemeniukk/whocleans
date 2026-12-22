@@ -116,6 +116,37 @@ class ChoreRepositoryImpl implements ChoreRepository {
         return true;
       });
 
+  @override
+  Future<Result<Spin>> spin({
+    required String roomId,
+    required String id,
+    required Spin spin,
+  }) async {
+    Future<Result<Spin?>> once() => firebaseCall(
+      () => _db.runTransaction<Spin?>((tx) async {
+        final ref = _chore(roomId, id);
+        final current = _parse(await tx.get(ref));
+        if (current == null || current.dueAt != spin.dueAt) return null;
+        final room = (await tx.get(_room(roomId))).data()!;
+        final decided = current.decision(_memberIds(room));
+        if (decided != null) return decided;
+        tx.update(ref, ChoreDto.spin(spin));
+        return spin;
+      }, timeout: transactionTimeout),
+    );
+    var result = await once();
+    // Of two spins at the same moment the rules may refuse the slower one
+    // before its transaction starts over. Now it finds the result.
+    if (result case Err(failure: ForbiddenFailure() || UnexpectedFailure())) {
+      result = await once();
+    }
+    return switch (result) {
+      Ok(value: final spin?) => Ok(spin),
+      Ok() => const Err(ConflictFailure()),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
   /// [body] gives `false` when somebody was faster and there is nothing to
   /// write. It must not throw for that: on iOS the plugin loses exceptions of
   /// the body on the way back.

@@ -1,14 +1,374 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/result/failure.dart';
+import '../../../core/ui/failure_text.dart';
+import '../../../core/ui/theme/app_colors.dart';
+import '../../../core/ui/theme/app_dimens.dart';
+import '../../../core/ui/theme/app_text_styles.dart';
+import '../../../core/ui/theme/bottom_gap.dart';
+import '../../../core/ui/widgets/pig_scene.dart';
+import '../../../core/ui/widgets/pressable.dart';
+import '../../../core/ui/widgets/rays.dart';
+import '../../../core/ui/widgets/round_back_button.dart';
+import '../../../gen/assets.gen.dart';
 import '../../../gen/locale_keys.gen.dart';
+import '../../chores/domain/chore_board.dart';
+import '../../chores/domain/entities/chore.dart';
+import '../../chores/presentation/chores_cubit.dart';
+import '../../chores/presentation/widgets/board_builder.dart';
+import '../../room/domain/entities/room.dart';
+import '../../room/presentation/widgets/invite_card.dart';
+import 'wheel_cubit.dart';
+import 'widgets/spinning_wheel.dart';
+import 'widgets/wheel_locked_card.dart';
+import 'widgets/wheel_setup_sheet.dart';
+import 'widgets/winner_view.dart';
 
-/// Empty for now: the screen comes from Figma in a later MVP stage.
-class WheelPage extends StatelessWidget {
-  const WheelPage({super.key});
+/// Figma `v2-03 Колесо`, then `v2-04 Переможець`. Shows the spin of a
+/// neighbour too, if it is about the same chore.
+class WheelPage extends StatefulWidget {
+  const WheelPage({super.key, required this.myId, required this.onClose});
+
+  final String myId;
+  final VoidCallback onClose;
+
+  @override
+  State<WheelPage> createState() => _WheelPageState();
+}
+
+class _WheelPageState extends State<WheelPage> {
+  /// On the wheel now.
+  Chore? _shown;
+  bool _stopped = false;
+
+  /// A neighbour may be faster.
+  void _onChores(BuildContext context, ChoresState state) {
+    final shown = _shown;
+    if (shown == null) return;
+    for (final chore in state.chores ?? const <Chore>[]) {
+      final spin = chore.spin;
+      if (chore.id == shown.id &&
+          spin != null &&
+          spin.dueAt == shown.dueAt &&
+          spin != shown.spin) {
+        context.read<WheelCubit>().follow(chore, spin);
+      }
+    }
+  }
+
+  void _onFailure(BuildContext context, WheelState state) {
+    final text = switch (state.failure!) {
+      ConflictFailure() => LocaleKeys.chores_alreadyDone.tr(),
+      final failure => failure.text,
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _setUp(
+    BuildContext context,
+    ChoreBoard board,
+    Chore chore,
+    Set<String> excluded,
+  ) async {
+    final cubit = context.read<WheelCubit>();
+    final setup = await showWheelSetupSheet(
+      context,
+      chores: board.forWheel,
+      members: board.members,
+      setup: (choreId: chore.id, excluded: excluded),
+    );
+    if (setup != null) {
+      cubit.choose(choreId: setup.choreId, excluded: setup.excluded);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => MultiBlocListener(
+    listeners: [
+      BlocListener<ChoresCubit, ChoresState>(listener: _onChores),
+      BlocListener<WheelCubit, WheelState>(
+        listenWhen: (_, state) => state.status == WheelStatus.failure,
+        listener: _onFailure,
+      ),
+    ],
+    child: Scaffold(
+      body: BoardBuilder(
+        myId: widget.myId,
+        loading: const Center(child: CircularProgressIndicator()),
+        builder: _content,
+      ),
+    ),
+  );
+
+  Widget _content(BuildContext context, Room room, ChoreBoard board) {
+    final state = context.watch<WheelCubit>().state;
+    final chore =
+        state.chore ??
+        board.forWheel.where((it) => it.id == state.choreId).firstOrNull ??
+        board.forWheel.firstOrNull;
+    _shown = chore;
+
+    final spin = state.spin;
+    // Who has left since then is not on the wheel, unless it is about them.
+    final players = spin == null
+        ? [
+            for (final member in board.members)
+              if (!state.excluded.contains(member.id)) member,
+          ]
+        : [for (final id in spin.among) ?board.member(id)];
+    final winner = board.member(spin?.winner ?? '');
+    if (_stopped && chore != null && winner != null) {
+      return WinnerView(
+        winner: winner,
+        chore: chore,
+        mine: winner.id == widget.myId,
+        onClose: widget.onClose,
+      );
+    }
+    // Neighbours who were left out may be all who stayed in the room.
+    final among = players.length > 1 ? players : board.members;
+
+    return CustomPaint(
+      painter: RaysPainter(
+        background: context.colors.bgHighlight,
+        ray: context.colors.bgSurface.withValues(alpha: 0.75),
+        center: 0.51,
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.s8,
+            AppSpacing.screen,
+            bottomGap(context),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: RoundBackButton(onTap: widget.onClose),
+              ),
+              if (board.members.length == 1)
+                _scroll(_alone(room))
+              else if (chore == null)
+                _scroll(_empty(context))
+              else
+                Expanded(
+                  child: _game(context, room, board, chore, among, state),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _game(
+    BuildContext context,
+    Room room,
+    ChoreBoard board,
+    Chore chore,
+    List<Member> among,
+    WheelState state,
+  ) {
+    final c = context.colors;
+    final spinning =
+        state.status == WheelStatus.spinning ||
+        state.status == WheelStatus.decided;
+    void spin() => unawaited(
+      context.read<WheelCubit>().spin(
+        roomId: room.id,
+        chore: chore,
+        among: [for (final member in among) member.id],
+        myId: widget.myId,
+      ),
+    );
+    final title = LocaleKeys.wheel_question.tr(args: [chore.title]);
+    // One screen with a wheel that takes the finger: it must not scroll.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Column(
+        children: [
+          Text(
+            title.toUpperCase(),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.hero.copyWith(
+              fontSize: title.length > 20 ? 34 : 44,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          _Players(
+            LocaleKeys.wheel_players.tr(
+              args: ['${among.length}', '${board.members.length}'],
+            ),
+            onTap: spinning
+                ? null
+                : () =>
+                      unawaited(_setUp(context, board, chore, state.excluded)),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 32, bottom: AppSpacing.s12),
+              child: LayoutBuilder(
+                builder: (context, box) => Center(
+                  child: SpinningWheel(
+                    members: among,
+                    size: min(326, box.biggest.shortestSide),
+                    onSpin: spinning ? null : spin,
+                    onStopped: () => setState(() => _stopped = true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 172,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  right: 0,
+                  child: PigScene(
+                    pig: Assets.images.pigs.hero,
+                    text:
+                        (spinning
+                                ? LocaleKeys.wheel_spinning
+                                : LocaleKeys.wheel_bubble)
+                            .tr(),
+                    size: 130,
+                  ),
+                ),
+                if (!spinning)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    width: 190,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      spacing: AppSpacing.s4,
+                      children: [
+                        Text(
+                          LocaleKeys.wheel_swipe.tr(),
+                          textAlign: TextAlign.end,
+                          style: AppTextStyles.heading.copyWith(height: 0.95),
+                        ),
+                        Text(
+                          LocaleKeys.wheel_swipeDetails.tr(),
+                          textAlign: TextAlign.end,
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 11,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Visibility.maintain(
+            visible: !spinning,
+            child: Semantics(
+              container: true,
+              button: true,
+              label: LocaleKeys.wheel_open.tr(),
+              excludeSemantics: true,
+              child: Pressable(
+                onTap: spinning ? null : spin,
+                scale: 1,
+                opacity: 0.6,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18, bottom: 8),
+                  child: Text(
+                    LocaleKeys.wheel_tap.tr(),
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.label.copyWith(
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _scroll(List<Widget> children) => Expanded(
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+
+  List<Widget> _alone(Room room) => [
+    const SizedBox(height: AppSpacing.s32),
+    const WheelLockedCard(),
+    const SizedBox(height: AppSpacing.s16),
+    InviteCard(room),
+  ];
+
+  List<Widget> _empty(BuildContext context) => [
+    const SizedBox(height: AppSpacing.s32),
+    Center(
+      child: PigScene(
+        pig: Assets.images.pigs.asleep,
+        text: LocaleKeys.wheel_empty.tr(),
+      ),
+    ),
+    const SizedBox(height: AppSpacing.s16),
+    Text(
+      LocaleKeys.wheel_emptyDetails.tr(),
+      textAlign: TextAlign.center,
+      style: AppTextStyles.body.copyWith(color: context.colors.textSecondary),
+    ),
+  ];
+}
+
+/// How many take part. Opens the choice of the chore and of them.
+class _Players extends StatelessWidget {
+  const _Players(this.text, {required this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(appBar: AppBar(title: Text(LocaleKeys.wheel_title.tr())));
+    final c = context.colors;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: onTap != null,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.bgInverse,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Text(
+            text,
+            style: AppTextStyles.label.copyWith(color: c.textOnAccent),
+          ),
+        ),
+      ),
+    );
   }
 }

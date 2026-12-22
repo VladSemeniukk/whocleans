@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +5,8 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/app_button.dart';
+import '../../../../core/ui/widgets/confetti.dart';
+import '../../../../core/ui/widgets/rays.dart';
 import '../../../../core/ui/widgets/setup_scaffold.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
@@ -27,7 +27,7 @@ class ChoreDonePage extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         CustomPaint(
-          painter: _RaysPainter(background: c.bgHighlight, ray: c.bgSurface),
+          painter: RaysPainter(background: c.bgHighlight, ray: c.bgSurface),
         ),
         SetupScaffold(
           background: Colors.transparent,
@@ -54,21 +54,7 @@ class ChoreDonePage extends StatelessWidget {
                       (254.0, 232.0, -0.15, c.accentTertiary),
                       (22.0, 244.0, -0.8, c.accentSecondary),
                     ])
-                      Positioned(
-                        left: x,
-                        top: y + 4,
-                        child: Transform.rotate(
-                          angle: angle,
-                          child: Container(
-                            width: 18,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                      ),
+                      Confetti(left: x, top: y + 4, angle: angle, color: color),
                   ],
                 ),
               ),
@@ -107,41 +93,4 @@ class ChoreDonePage extends StatelessWidget {
       ],
     );
   }
-}
-
-class _RaysPainter extends CustomPainter {
-  const _RaysPainter({required this.background, required this.ray});
-
-  final Color background;
-  final Color ray;
-
-  static const _count = 16;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
-    final center = Offset(size.width / 2, size.height * 0.36);
-    final radius = size.longestSide * 1.2;
-    const step = 2 * pi / _count;
-    for (var i = 0; i < _count; i++) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(center.dx, center.dy)
-          ..lineTo(
-            center.dx + radius * cos(i * step),
-            center.dy + radius * sin(i * step),
-          )
-          ..lineTo(
-            center.dx + radius * cos((i + 0.5) * step),
-            center.dy + radius * sin((i + 0.5) * step),
-          )
-          ..close(),
-        Paint()..color = ray,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RaysPainter old) =>
-      old.background != background || old.ray != ray;
 }

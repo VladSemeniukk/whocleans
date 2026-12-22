@@ -95,6 +95,9 @@ class ChoreActionListener extends StatelessWidget {
   static String? _calledText(Chore chore, List<Member> members) {
     if (members.isEmpty) return null;
     final turn = chore.turn([for (final member in members) member.id]);
+    if (turn == null) {
+      return LocaleKeys.chores_calledWheel.tr(args: [chore.title]);
+    }
     return LocaleKeys.chores_called.tr(
       args: [
         chore.title,

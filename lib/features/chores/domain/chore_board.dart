@@ -5,13 +5,23 @@ import 'entities/schedule.dart';
 
 /// One time a chore is to be done, and by whom.
 class Turn {
-  const Turn({required this.chore, required this.due, required this.member});
+  const Turn({
+    required this.chore,
+    required this.due,
+    required this.member,
+    this.spun = false,
+  });
 
   final Chore chore;
 
   /// Local.
   final DateTime due;
-  final Member member;
+
+  /// `null` until the wheel picks somebody.
+  final Member? member;
+
+  /// Whether the wheel picked [member].
+  final bool spun;
 }
 
 /// The chores of a room as they are at [now]: what the home screen and the
@@ -41,7 +51,27 @@ class ChoreBoard {
 
   Member? member(String id) => _byId[id];
 
-  Member turnOf(Chore chore) => _byId[chore.turn(_ids)]!;
+  /// `null` when it is up to the wheel.
+  Member? turnOf(Chore chore) => _byId[chore.turn(_ids)];
+
+  /// What the wheel decided about the current deadline.
+  Spin? decisionOf(Chore chore) => chore.decision(_ids);
+
+  /// What the wheel can still decide: first what waits for it, then the
+  /// soonest. Nothing for one person.
+  late final List<Chore> forWheel =
+      [
+        if (members.length > 1)
+          for (final chore in chores)
+            if (chore.dueAt != null &&
+                !chore.isPaused(now) &&
+                decisionOf(chore) == null)
+              chore,
+      ]..sort(
+        (a, b) => a.byWheel != b.byWheel
+            ? (a.byWheel ? -1 : 1)
+            : a.dueAt!.compareTo(b.dueAt!),
+      );
 
   List<Member> orderOf(Chore chore) => [
     for (final id in chore.order(_ids)) _byId[id]!,
@@ -52,7 +82,12 @@ class ChoreBoard {
     for (final chore in chores)
       if (chore.dueAt?.toLocal() case final due?)
         if (due.isBefore(_day(1)) || chore.schedule is AsNeeded)
-          Turn(chore: chore, due: due, member: turnOf(chore)),
+          Turn(
+            chore: chore,
+            due: due,
+            member: turnOf(chore),
+            spun: decisionOf(chore) != null,
+          ),
   ]..sort(_byDue);
 
   late final List<Turn> overdue = [
@@ -62,12 +97,19 @@ class ChoreBoard {
 
   late final List<Turn> mine = [
     for (final turn in today)
-      if (!isOverdue(turn) && turn.member.id == myId) turn,
+      if (!isOverdue(turn) && turn.member?.id == myId) turn,
   ];
 
   late final List<Turn> neighbours = [
     for (final turn in today)
-      if (!isOverdue(turn) && turn.member.id != myId) turn,
+      if (!isOverdue(turn) && turn.member != null && turn.member!.id != myId)
+        turn,
+  ];
+
+  /// Waiting for the wheel.
+  late final List<Turn> undecided = [
+    for (final turn in today)
+      if (!isOverdue(turn) && turn.member == null) turn,
   ];
 
   /// The latest first.
@@ -109,7 +151,7 @@ class ChoreBoard {
     }
     if (days >= 0) {
       for (final turn in days == 0 ? today : ahead(days)) {
-        add(turn.member.id, turn.chore.points);
+        if (turn.member case final member?) add(member.id, turn.chore.points);
       }
     }
     if (points.isEmpty) return null;
@@ -132,7 +174,8 @@ class ChoreBoard {
             Turn(
               chore: chore,
               due: due,
-              member: _byId[chore.turn(_ids, time)]!,
+              member: _byId[chore.turn(_ids, time)],
+              spun: time == 0 && decisionOf(chore) != null,
             ),
           );
         }

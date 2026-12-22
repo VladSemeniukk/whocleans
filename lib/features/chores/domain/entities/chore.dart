@@ -57,6 +57,7 @@ class ChoreDraft extends Equatable {
     required this.points,
     required this.schedule,
     this.assigneeId,
+    this.byWheel = false,
     this.startsIn = 0,
   });
 
@@ -71,6 +72,9 @@ class ChoreDraft extends Equatable {
   /// Always this neighbour, instead of turns.
   final String? assigneeId;
 
+  /// The wheel picks somebody each time, instead of turns.
+  final bool byWheel;
+
   /// Puts the first time off by this many days, so the weekly chores of a new
   /// room don't all come on the first day.
   final int startsIn;
@@ -81,6 +85,7 @@ class ChoreDraft extends Equatable {
     points: points,
     schedule: schedule,
     assigneeId: assigneeId,
+    byWheel: byWheel,
     startsIn: startsIn,
   );
 
@@ -99,6 +104,7 @@ class ChoreDraft extends Equatable {
     points,
     schedule,
     assigneeId,
+    byWheel,
     startsIn,
   ];
 }
@@ -113,6 +119,30 @@ class LastDone extends Equatable {
   List<Object?> get props => [by, at];
 }
 
+/// What the wheel decided about one deadline of a chore.
+class Spin extends Equatable {
+  const Spin({
+    required this.dueAt,
+    required this.among,
+    required this.winner,
+    required this.by,
+  });
+
+  /// The deadline it is about. The chore moves on to the next one when it is
+  /// done, and the result is over by itself.
+  final DateTime dueAt;
+
+  /// Who took part, in the order of the wheel.
+  final List<String> among;
+  final String winner;
+
+  /// Who spun it.
+  final String by;
+
+  @override
+  List<Object?> get props => [dueAt, among, winner, by];
+}
+
 class Chore extends Equatable {
   const Chore({
     required this.id,
@@ -125,6 +155,8 @@ class Chore extends Equatable {
     this.queue = const [],
     this.offset = 0,
     this.assigneeId,
+    this.byWheel = false,
+    this.spin,
     this.pausedUntil,
     this.lastDone,
   });
@@ -149,6 +181,13 @@ class Chore extends Equatable {
 
   /// Always this neighbour, instead of turns.
   final String? assigneeId;
+
+  /// The wheel picks somebody each time, instead of turns.
+  final bool byWheel;
+
+  /// The last one, maybe about an earlier deadline: read it through
+  /// [decision].
+  final Spin? spin;
   final DateTime? pausedUntil;
   final LastDone? lastDone;
 
@@ -169,11 +208,26 @@ class Chore extends Equatable {
     return order;
   }
 
-  /// Who does it the [time]-th time from now, 0 being the current one.
-  String turn(List<String> members, [int time = 0]) {
-    if (members.contains(assigneeId)) return assigneeId!;
-    final ids = order(members);
-    return ids[time % ids.length];
+  /// What the wheel decided about the current deadline. It stands until the
+  /// chore is done, or the winner leaves.
+  Spin? decision(List<String> members) => switch (spin) {
+    final spin? when spin.dueAt == dueAt && members.contains(spin.winner) =>
+      spin,
+    _ => null,
+  };
+
+  /// Who does it the [time]-th time from now, 0 being the current one. `null`
+  /// when that is up to the wheel. Alone there is nobody to spin it for.
+  String? turn(List<String> members, [int time = 0]) {
+    final winner = decision(members)?.winner;
+    if (time == 0 && winner != null) return winner;
+    if (byWheel && members.length > 1) return null;
+    if (members.contains(assigneeId)) return assigneeId;
+    // The winner goes to the end like anyone who has done it, and the others
+    // keep their places.
+    return winner == null
+        ? order(members)[time % members.length]
+        : queueAfter(winner, members)[(time - 1) % members.length];
   }
 
   /// The queue once [userId] has done it: they go to the end. Whose turn it
@@ -202,6 +256,7 @@ class Chore extends Equatable {
     required int points,
     required Schedule schedule,
     required String? assigneeId,
+    required bool byWheel,
     required DateTime? pausedUntil,
     required DateTime now,
   }) {
@@ -225,6 +280,8 @@ class Chore extends Equatable {
       queue: queue,
       offset: offset,
       assigneeId: assigneeId,
+      byWheel: byWheel,
+      spin: spin,
       pausedUntil: pausedUntil,
       lastDone: lastDone,
     );
@@ -242,6 +299,8 @@ class Chore extends Equatable {
     queue,
     offset,
     assigneeId,
+    byWheel,
+    spin,
     pausedUntil,
     lastDone,
   ];

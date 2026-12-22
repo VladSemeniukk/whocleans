@@ -11,20 +11,23 @@ import '../../../../gen/locale_keys.gen.dart';
 import '../../domain/chore_board.dart';
 import 'chore_text.dart';
 
+enum DoChoreAnswer { done, spin }
+
 /// Figma `v2-56`, «Зробити замість нього», without the fines and the oinks.
-/// `true` when the chore is done.
-Future<bool> showDoChoreSheet(
+/// A chore that waits for the wheel offers to spin it first.
+Future<DoChoreAnswer?> showDoChoreSheet(
   BuildContext context, {
   required Turn turn,
   required bool mine,
   required DateTime now,
-}) async {
+}) {
   final late = turn.due.isBefore(now);
-  final done = await showAppSheet<bool>(
+  return showAppSheet<DoChoreAnswer>(
     context,
     builder: (context) {
       final c = context.colors;
       final due = ChoreText.due(turn, now);
+      final undecided = turn.member == null;
       return AppSheet(
         children: [
           Row(
@@ -39,7 +42,9 @@ Future<bool> showDoChoreSheet(
                   children: [
                     Text(turn.chore.title, style: AppTextStyles.title),
                     Text(
-                      mine ? due : '${turn.member.name} · $due',
+                      mine
+                          ? due
+                          : '${turn.member?.name ?? LocaleKeys.wheel_decides.tr()} · $due',
                       style: AppTextStyles.caption
                           .weight(FontWeight.w700)
                           .copyWith(
@@ -51,19 +56,27 @@ Future<bool> showDoChoreSheet(
               ),
             ],
           ),
+          if (undecided)
+            AppButton(
+              label: LocaleKeys.wheel_open.tr(),
+              kind: AppButtonKind.accent,
+              onTap: () => Navigator.of(context).pop(DoChoreAnswer.spin),
+            ),
           AppButton(
             label:
-                (mine ? LocaleKeys.chores_doMine : LocaleKeys.chores_doInstead)
+                (mine || undecided
+                        ? LocaleKeys.chores_doMine
+                        : LocaleKeys.chores_doInstead)
                     .tr(args: ['${turn.chore.points}']),
-            kind: AppButtonKind.accent,
-            onTap: () => Navigator.of(context).pop(true),
+            kind: undecided ? AppButtonKind.dark : AppButtonKind.accent,
+            onTap: () => Navigator.of(context).pop(DoChoreAnswer.done),
           ),
           AppButton(
             label: LocaleKeys.chores_notYet.tr(),
             kind: AppButtonKind.outlined,
-            onTap: () => Navigator.of(context).pop(false),
+            onTap: () => Navigator.of(context).pop(),
           ),
-          if (!mine)
+          if (!mine && !undecided)
             Text(
               LocaleKeys.chores_insteadDetails.tr(),
               textAlign: TextAlign.center,
@@ -73,5 +86,4 @@ Future<bool> showDoChoreSheet(
       );
     },
   );
-  return done ?? false;
 }

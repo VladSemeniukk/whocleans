@@ -41,6 +41,7 @@ class _TokenColors extends ColorMapper {
     0xFF1D1A2B => tokens.outline,
     0xFFFF7A45 => tokens.accentOrange,
     0xFFFFD23F => tokens.accentHighlight,
+    0xFFFF4F7B => tokens.statusOverdue,
     0xFF8E8AA3 => tokens.textTertiary,
     _ => color,
   };

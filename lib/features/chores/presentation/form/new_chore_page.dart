@@ -23,8 +23,8 @@ import 'points_picker.dart';
 import 'schedule_picker.dart';
 import 'title_field.dart';
 
-/// Figma `v2-12 Нова справа`, without the photo, the wheel and «several times
-/// a day». Only fills in a [ChoreDraft]: a new room keeps it, a room that is
+/// Figma `v2-12 Нова справа`, without the photo and «several times a
+/// day». Only fills in a [ChoreDraft]: a new room keeps it, a room that is
 /// there already stores it.
 class NewChorePage extends StatefulWidget {
   const NewChorePage({
@@ -54,7 +54,7 @@ class _NewChorePageState extends State<NewChorePage> {
   ChoreIcon? _picked;
   Schedule _schedule = EveryDays(DateTime.daysPerWeek);
   int _points = 3;
-  String? _assigneeId;
+  Performer _performer = (assigneeId: null, byWheel: false);
 
   ChoreIcon get _icon => _picked ?? ChoreIcon.guess(_title.text);
 
@@ -86,7 +86,8 @@ class _NewChorePageState extends State<NewChorePage> {
       icon: _icon,
       points: _points,
       schedule: _schedule,
-      assigneeId: _assigneeId,
+      assigneeId: _performer.assigneeId,
+      byWheel: _performer.byWheel,
     ),
   );
 
@@ -200,8 +201,8 @@ class _NewChorePageState extends State<NewChorePage> {
           _label(LocaleKeys.choreForm_who.tr()),
           PerformerPicker(
             members: widget.members,
-            assigneeId: _assigneeId,
-            onChanged: (id) => setState(() => _assigneeId = id),
+            performer: _performer,
+            onChanged: (value) => setState(() => _performer = value),
           ),
         ],
       ],

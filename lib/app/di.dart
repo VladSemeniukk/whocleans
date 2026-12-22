@@ -6,6 +6,7 @@ import '../features/chores/chores_module.dart';
 import '../features/profile/profile_module.dart';
 import '../features/room/room_module.dart';
 import '../features/session/presentation/session_cubit.dart';
+import '../features/wheel/wheel_module.dart';
 
 /// Service locator. Use it only here, in feature modules and in
 /// `BlocProvider(create: ...)`; classes get dependencies via constructors.
@@ -18,5 +19,6 @@ void setupDi({required SharedPreferences prefs}) {
   registerProfile(sl);
   registerRoom(sl);
   registerChores(sl);
+  registerWheel(sl);
   sl.registerLazySingleton(() => SessionCubit(sl(), sl()));
 }
