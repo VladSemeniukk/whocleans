@@ -40,7 +40,7 @@ In Ukrainian the app is called **«Хто миє?»**, "Who's washing up?".
 - [x] Project, Firebase, architecture
 - [x] Style and navigation from the design
 - [x] Rooms and joining by code
-- [ ] Chores, turns and points
+- [x] Chores, turns and points
 - [ ] The wheel
 - [ ] App Store and Google Play
 
