@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
+import '../theme/bottom_gap.dart';
 
 /// Opens an [AppSheet] over the screen.
 Future<T?> showAppSheet<T>(
@@ -44,34 +45,30 @@ class AppSheet extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.only(top: 2.5),
           decoration: BoxDecoration(color: c.bgSurface, borderRadius: corners),
-          child: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.only(bottom: AppSpacing.s24),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                AppSpacing.s12,
-                AppSpacing.screen,
-                0,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: spacing,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: c.borderDefault,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.s12,
+              AppSpacing.screen,
+              bottomGap(context),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: spacing,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: c.borderDefault,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                   ),
-                  ...children,
-                ],
-              ),
+                ),
+                ...children,
+              ],
             ),
           ),
         ),

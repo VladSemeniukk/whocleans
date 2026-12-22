@@ -5,6 +5,7 @@ import '../failure_text.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/bottom_gap.dart';
 import 'round_back_button.dart';
 
 /// A screen before the room: what it is about, and the buttons at the
@@ -40,21 +41,14 @@ class SetupScaffold extends StatelessWidget {
   /// Puts [children] in the middle of the free height.
   final bool centered;
 
-  /// Under the last button. The home indicator area of an iPhone (34) is
-  /// gap enough; an Android gesture line or the buttons need 16 above them.
-  static double bottomGap(BuildContext context) {
-    final inset = MediaQuery.paddingOf(context).bottom;
-    final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    return ios && inset > AppSpacing.s16 ? inset : inset + AppSpacing.s16;
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final gap = bottomGap(context);
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
-        minimum: EdgeInsets.only(bottom: bottomGap(context)),
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -118,8 +112,11 @@ class SetupScaffold extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.screen,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                0,
+                AppSpacing.screen,
+                gap,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
