@@ -3,7 +3,8 @@
   "tabs": {
     "home": "Home",
     "rating": "Rating",
-    "chores": "Chores"
+    "chores": "Chores",
+    "wheel": "The wheel"
   },
   "home": {
     "title": "Home"
@@ -17,5 +18,8 @@
   "errors": {
     "network": "No internet. Check the connection and try again.",
     "generic": "Something went wrong. Try again."
+  },
+  "wheel": {
+    "title": "The wheel"
   }
 }

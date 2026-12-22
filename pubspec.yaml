@@ -43,6 +43,7 @@ dependencies:
   equatable: ^3.0.0
   easy_localization: ^3.0.8
   shared_preferences: ^2.5.6
+  flutter_svg: ^2.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -57,6 +58,7 @@ dev_dependencies:
   freezed: ^4.0.3
   bloc_test: ^10.0.2
   mocktail: ^1.0.5
+  flutter_gen_runner: ^5.15.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -71,6 +73,19 @@ flutter:
 
   assets:
     - assets/translations/
+    - assets/icons/tabs/
+
+  # SIL Open Font License: OFL.txt next to each font.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/manrope/Manrope-Variable.ttf
+    - family: FiraSansExtraCondensed
+      fonts:
+        - asset: assets/fonts/fira_sans_extra_condensed/FiraSansExtraCondensed-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/fira_sans_extra_condensed/FiraSansExtraCondensed-Black.ttf
+          weight: 900
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -102,3 +117,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Typed asset paths: `Assets.icons.tabs.home`, `FontFamily.manrope`.
+# Generated into lib/gen/ by `dart run build_runner build -d`.
+flutter_gen:
+  output: lib/gen/
+  line_length: 80
+  integrations:
+    flutter_svg: true
