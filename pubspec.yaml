@@ -78,6 +78,7 @@ flutter:
   assets:
     - assets/translations/
     - assets/icons/
+    - assets/icons/bubbles/
     - assets/icons/chores/
     - assets/icons/tabs/
     - assets/images/

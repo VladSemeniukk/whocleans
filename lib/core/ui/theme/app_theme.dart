@@ -86,6 +86,22 @@ abstract final class AppTheme {
         titleTextStyle: textTheme.titleLarge,
         systemOverlayStyle: systemOverlay(brightness),
       ),
+      // Figma `Тост`.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.bgInverse,
+        contentTextStyle: AppTextStyles.bodyStrong.copyWith(
+          fontSize: 14,
+          color: colors.textOnAccent,
+        ),
+        insetPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          0,
+          AppSpacing.screen,
+          AppSpacing.s16,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
       extensions: [colors],
     );
   }

@@ -56,6 +56,8 @@ class AppLocalization extends StatelessWidget {
       path: AppLocales.path,
       // `uk_UA` and `uk` both use uk.json.
       useOnlyLangCode: true,
+      // «1 справа, 2 справи, 5 справ»: by the rules of the language.
+      ignorePluralRules: false,
       // There is no language picker: always follow the phone.
       saveLocale: false,
       child: _FollowPhoneLanguage(child: child),
