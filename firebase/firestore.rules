@@ -157,6 +157,13 @@ service cloud.firestore {
           && request.auth.uid in get(roomPath(roomId)).data.members;
       }
 
+      // Also once the room is gone, with everything in it. The last neighbour
+      // is still listening when they leave, and two refusals at once would
+      // keep the change of their profile from coming: see chores.test.js.
+      function reads() {
+        return signedIn() && (!exists(roomPath(roomId)) || livesHere());
+      }
+
       // Also right in the write that creates the room.
       function membersAfter() {
         return getAfter(roomPath(roomId)).data.members;
@@ -231,7 +238,7 @@ service cloud.firestore {
             && validChore();
         }
 
-        allow read: if livesHere();
+        allow read: if reads();
         allow create: if signedIn()
           && request.auth.uid in membersAfter()
           && chore().keys().hasOnly(['title', 'icon', 'points', 'schedule',
@@ -289,7 +296,7 @@ service cloud.firestore {
               : getAfter(path).data.lastDone.at == request.time);
         }
 
-        allow read: if livesHere();
+        allow read: if reads();
         allow create, update: if livesHere()
           && request.resource.data.keys().hasOnly(['last', 'done'])
           && isThisWeek()

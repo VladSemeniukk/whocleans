@@ -14,6 +14,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -267,4 +268,39 @@ test('the last one out takes the chores and the weeks along', async () => {
   batch.delete(doc(d, 'roomCodes', 'A7K29Q'));
   batch.update(doc(d, 'users', 'vlad'), {roomId: null});
   await assertSucceeds(batch.commit());
+});
+
+// A rule that fails with an error instead of a refusal stops the other
+// listeners too, and the app stays in a room that is gone.
+test('the last one out hears about it while listening to the chores', async () => {
+  await complete('nazar');
+  const d = db('vlad');
+  await env.withSecurityRulesDisabled((context) =>
+    updateDoc(doc(context.firestore(), 'rooms', 'r1'), {'members.nazar': deleteField()}));
+  let left;
+  const heard = new Promise((resolve) => (left = resolve));
+  const ready = [];
+  const listen = (ref, onNext = () => {}) => ready.push(new Promise((resolve) =>
+    onSnapshot(ref, (snapshot) => { resolve(); onNext(snapshot); }, () => {})));
+  listen(collection(d, 'rooms', 'r1', 'chores'));
+  listen(weekPath(d));
+  listen(doc(d, 'rooms', 'r1'));
+  listen(doc(d, 'users', 'vlad'), (user) => {
+    if (!user.metadata.hasPendingWrites && user.data().roomId === null) left(true);
+  });
+  await Promise.all(ready);
+
+  await runTransaction(d, async (tx) => {
+    await tx.get(doc(d, 'rooms', 'r1'));
+    tx.delete(chorePath(d));
+    tx.delete(chorePath(d, 'once'));
+    tx.delete(weekPath(d));
+    tx.delete(doc(d, 'rooms', 'r1'));
+    tx.delete(doc(d, 'roomCodes', 'A7K29Q'));
+    tx.update(doc(d, 'users', 'vlad'), {roomId: null});
+  });
+  assert.ok(await Promise.race([
+    heard,
+    new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
+  ]));
 });
