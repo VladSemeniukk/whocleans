@@ -90,6 +90,7 @@ class _Option extends StatelessWidget {
     return Semantics(
       container: true,
       inMutuallyExclusiveGroup: true,
+      enabled: true,
       checked: selected,
       child: Pressable(
         onTap: onTap,

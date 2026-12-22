@@ -60,6 +60,7 @@ class _ChoreRow extends StatelessWidget {
             Expanded(
               child: Semantics(
                 container: true,
+                enabled: true,
                 toggled: on,
                 child: Pressable(
                   onTap: toggle,
