@@ -36,6 +36,7 @@ class Podium extends StatelessWidget {
               height: height,
               color: color,
               pig: place == 1 && bubble != null,
+              levelled: scores.isNotEmpty,
             ),
     );
     final row = Row(
@@ -118,16 +119,28 @@ class _Taken extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.s8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: c.bgSurface,
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            border: Border.all(color: c.outline, width: 2),
-          ),
-          child: PointsText('${score.points}'),
-        ),
+        _Points(score.points),
       ],
+    );
+  }
+}
+
+class _Points extends StatelessWidget {
+  const _Points(this.points);
+
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: c.bgSurface,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: c.outline, width: 2),
+      ),
+      child: PointsText('$points'),
     );
   }
 }
@@ -138,12 +151,16 @@ class _Free extends StatelessWidget {
     required this.height,
     required this.color,
     required this.pig,
+    required this.levelled,
   });
 
   final int place;
   final double height;
   final Color color;
   final bool pig;
+
+  /// Keeps the room for the points of those next to it.
+  final bool levelled;
 
   @override
   Widget build(BuildContext context) {
@@ -195,6 +212,10 @@ class _Free extends StatelessWidget {
             ),
           ),
         ),
+        if (levelled) ...[
+          const SizedBox(height: AppSpacing.s8),
+          const Visibility.maintain(visible: false, child: _Points(0)),
+        ],
       ],
     );
   }

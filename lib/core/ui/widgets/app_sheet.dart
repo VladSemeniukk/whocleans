@@ -9,6 +9,8 @@ Future<T?> showAppSheet<T>(
   required WidgetBuilder builder,
 }) => showModalBottomSheet<T>(
   context: context,
+  // Over the tab bar too.
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: Colors.transparent,

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/firebase/firebase_call.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/chore_repository.dart';
 import '../domain/entities/chore.dart';
@@ -26,9 +27,9 @@ class ChoreRepositoryImpl implements ChoreRepository {
         .orderBy('createdAt')
         .snapshots()
         .map(
-          (chores) => [
+          (chores) => _inOrder([
             for (final doc in chores.docs) ChoreDto.parse(doc.id, doc.data()),
-          ],
+          ]),
         ),
   );
 
@@ -55,18 +56,21 @@ class ChoreRepositoryImpl implements ChoreRepository {
       ChoreDto.collection(_room(roomId)).doc(),
       ChoreDto.create(draft, offset: offset, myId: myId, now: DateTime.now()),
     );
+    return true;
   });
 
   @override
   Future<Result<void>> save({required String roomId, required Chore chore}) =>
       _transaction((tx) async {
         tx.update(_chore(roomId, chore.id), ChoreDto.edit(chore));
+        return true;
       });
 
   @override
   Future<Result<void>> delete({required String roomId, required String id}) =>
       _transaction((tx) async {
         tx.delete(_chore(roomId, id));
+        return true;
       });
 
   @override
@@ -79,7 +83,7 @@ class ChoreRepositoryImpl implements ChoreRepository {
     final ref = _chore(roomId, chore.id);
     final current = _parse(await tx.get(ref));
     // Somebody was faster: the chore is already waiting for its next time.
-    if (current == null || current.dueAt != chore.dueAt) throw _conflict;
+    if (current == null || current.dueAt != chore.dueAt) return false;
     final room = (await tx.get(_room(roomId))).data()!;
     if (current.schedule is Once) {
       tx.delete(ref);
@@ -98,6 +102,7 @@ class ChoreRepositoryImpl implements ChoreRepository {
       WeekDto.add(current, userId: userId),
       SetOptions(merge: true),
     );
+    return true;
   });
 
   @override
@@ -106,14 +111,37 @@ class ChoreRepositoryImpl implements ChoreRepository {
         final ref = _chore(roomId, chore.id);
         final current = _parse(await tx.get(ref));
         final schedule = current?.schedule;
-        if (schedule is! AsNeeded || current!.dueAt != null) throw _conflict;
+        if (schedule is! AsNeeded || current!.dueAt != null) return false;
         tx.update(ref, ChoreDto.call(schedule.due(DateTime.now())));
+        return true;
       });
 
+  /// [body] gives `false` when somebody was faster and there is nothing to
+  /// write. It must not throw for that: on iOS the plugin loses exceptions of
+  /// the body on the way back.
   Future<Result<void>> _transaction(
-    Future<void> Function(Transaction tx) body,
-  ) =>
-      firebaseCall(() => _db.runTransaction(body, timeout: transactionTimeout));
+    Future<bool> Function(Transaction tx) body,
+  ) async {
+    final result = await firebaseCall(
+      () => _db.runTransaction(body, timeout: transactionTimeout),
+    );
+    return switch (result) {
+      Ok(value: false) => const Err(ConflictFailure()),
+      _ => result,
+    };
+  }
+
+  /// The chores of a new room are all created at the same moment: their
+  /// numbers keep the order of the list.
+  static List<Chore> _inOrder(List<Chore> chores) {
+    final created = {for (final (i, chore) in chores.indexed) chore.id: i};
+    return chores..sort((a, b) {
+      final byOffset = a.offset.compareTo(b.offset);
+      return byOffset != 0
+          ? byOffset
+          : created[a.id]!.compareTo(created[b.id]!);
+    });
+  }
 
   static Chore? _parse(DocumentSnapshot<Map<String, dynamic>> doc) =>
       switch (doc.data()) {
@@ -130,9 +158,4 @@ class ChoreRepositoryImpl implements ChoreRepository {
     return members.keys.toList()
       ..sort((a, b) => joined(a).compareTo(joined(b)));
   }
-
-  static final _conflict = FirebaseException(
-    plugin: 'cloud_firestore',
-    code: 'aborted',
-  );
 }

@@ -45,6 +45,7 @@ class ChoreCard extends StatelessWidget {
         border: Border.all(
           color: late ? c.statusOverdue : c.outline,
           width: late ? 1.5 : 2,
+          strokeAlign: BorderSide.strokeAlignOutside,
         ),
       ),
       child: Row(
