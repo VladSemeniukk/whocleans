@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/auth/auth_module.dart';
+import '../features/chores/chores_module.dart';
 import '../features/profile/profile_module.dart';
 import '../features/room/room_module.dart';
 import '../features/session/presentation/session_cubit.dart';
@@ -16,5 +17,6 @@ void setupDi({required SharedPreferences prefs}) {
   registerAuth(sl);
   registerProfile(sl);
   registerRoom(sl);
+  registerChores(sl);
   sl.registerLazySingleton(() => SessionCubit(sl(), sl()));
 }

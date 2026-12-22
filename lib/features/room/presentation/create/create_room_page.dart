@@ -34,8 +34,11 @@ class _CreateRoomPageState extends State<CreateRoomPage> {
     super.dispose();
   }
 
-  void _create() =>
-      context.read<CreateRoomCubit>().create(name: _name.text, me: widget.me);
+  void _create() => context.read<CreateRoomCubit>().create(
+    name: _name.text,
+    me: widget.me,
+    chores: const [],
+  );
 
   @override
   Widget build(BuildContext context) {

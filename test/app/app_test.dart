@@ -9,6 +9,7 @@ import 'package:whocleans/app/router/main_tab_bar.dart';
 import 'package:whocleans/core/ui/widgets/confirm_sheet.dart';
 import 'package:whocleans/features/auth/domain/auth_repository.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
+import 'package:whocleans/features/chores/domain/chore_repository.dart';
 import 'package:whocleans/features/profile/domain/entities/pig.dart';
 import 'package:whocleans/features/profile/domain/entities/profile.dart';
 import 'package:whocleans/features/profile/domain/profile_repository.dart';
@@ -53,7 +54,8 @@ Future<void> _start(
     ..allowReassignment = true
     ..registerSingleton<AuthRepository>(backend.auth)
     ..registerSingleton<ProfileRepository>(backend.profiles)
-    ..registerSingleton<RoomRepository>(backend.roomRepository);
+    ..registerSingleton<RoomRepository>(backend.roomRepository)
+    ..registerSingleton<ChoreRepository>(backend.choreRepository);
   final session = sl<SessionCubit>();
   addTearDown(session.close);
   await pumpAndLoadTranslations(

@@ -77,6 +77,8 @@ flutter:
 
   assets:
     - assets/translations/
+    - assets/icons/
+    - assets/icons/chores/
     - assets/icons/tabs/
     - assets/images/
     - assets/images/pigs/
