@@ -1,0 +1,270 @@
+import {readFileSync} from 'node:fs';
+import {after, before, beforeEach, test} from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    // Not the one of rules.test.js: the files run at the same time.
+    projectId: 'demo-whocleans-chores',
+    firestore: {rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')},
+  });
+});
+after(() => env.cleanup());
+
+const db = (uid) => env.authenticatedContext(uid).firestore();
+const DAY = 24 * 60 * 60 * 1000;
+const due = Timestamp.fromMillis(Date.now() + 60 * 60 * 1000);
+const later = Timestamp.fromMillis(due.toMillis() + DAY);
+
+function monday(shift = 0) {
+  const now = new Date();
+  const day = new Date(now.getTime() - ((now.getUTCDay() + 6) % 7) * DAY + shift * DAY);
+  return day.toISOString().slice(0, 10);
+}
+
+const newChore = (uid, changes = {}) => ({
+  title: 'Помити посуд',
+  icon: 'dishes',
+  points: 3,
+  schedule: {type: 'everyDays', days: 1, deadline: 1260},
+  assigneeId: null,
+  dueAt: due,
+  pausedUntil: null,
+  queue: [],
+  offset: 0,
+  lastDone: null,
+  createdBy: uid,
+  createdAt: serverTimestamp(),
+  ...changes,
+});
+
+const chorePath = (d, id = 'c1') => doc(d, 'rooms', 'r1', 'chores', id);
+const weekPath = (d, id = monday()) => doc(d, 'rooms', 'r1', 'weeks', id);
+
+// Vlad and Nazar live in the room, Oleh does not.
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const d = context.firestore();
+    const member = (name) => ({name, pig: 'plain', joinedAt: Timestamp.now()});
+    await setDoc(doc(d, 'rooms', 'r1'), {
+      name: 'Кімната 214',
+      code: 'A7K29Q',
+      ownerId: 'vlad',
+      members: {vlad: member('vlad'), nazar: member('nazar')},
+      createdAt: Timestamp.now(),
+    });
+    await setDoc(doc(d, 'roomCodes', 'A7K29Q'), {roomId: 'r1'});
+    for (const uid of ['vlad', 'nazar']) {
+      await setDoc(doc(d, 'users', uid), {name: uid, pig: 'plain', roomId: 'r1'});
+    }
+    await setDoc(doc(d, 'users', 'oleh'), {name: 'oleh', pig: 'plain', roomId: null});
+    await setDoc(chorePath(d), newChore('vlad'));
+    await setDoc(chorePath(d, 'once'), newChore('vlad', {schedule: {type: 'once', deadline: 1260}}));
+  });
+});
+
+/** Marks a chore as done, as the app does; the options break it. */
+function complete(uid, {id = 'c1', chore = {}, entry = {}, week = monday(), withWeek = true, withChore = true, removes = false, key} = {}) {
+  const d = db(uid);
+  const batch = writeBatch(d);
+  const name = key ?? `${id}_${due.toMillis()}`;
+  if (removes) {
+    batch.delete(chorePath(d, id));
+  } else if (withChore) {
+    batch.update(chorePath(d, id), {
+      dueAt: later,
+      queue: ['vlad', 'nazar'].filter((it) => it !== uid).concat(uid),
+      lastDone: {by: uid, at: serverTimestamp()},
+      ...chore,
+    });
+  }
+  if (withWeek) {
+    batch.set(weekPath(d, week), {
+      last: name,
+      done: {[name]: {choreId: id, title: 'Помити посуд', icon: 'dishes', points: 3, by: uid, at: serverTimestamp(), ...entry}},
+    }, {merge: true});
+  }
+  return batch.commit();
+}
+
+test('only those who live here see the chores and the points', async () => {
+  await assertSucceeds(getDocs(collection(db('nazar'), 'rooms', 'r1', 'chores')));
+  await assertSucceeds(getDoc(weekPath(db('nazar'))));
+  await assertFails(getDocs(collection(db('oleh'), 'rooms', 'r1', 'chores')));
+  await assertFails(getDoc(chorePath(db('oleh'))));
+  await assertFails(getDoc(weekPath(db('oleh'))));
+});
+
+test('a neighbour adds, changes and deletes any chore', async () => {
+  const d = db('nazar');
+  await assertSucceeds(setDoc(chorePath(d, 'c2'), newChore('nazar', {assigneeId: 'vlad'})));
+  await assertSucceeds(updateDoc(chorePath(d), {title: 'Посуд', points: 5, dueAt: later}));
+  await assertSucceeds(deleteDoc(chorePath(d)));
+});
+
+test('a stranger touches nothing', async () => {
+  const d = db('oleh');
+  await assertFails(setDoc(chorePath(d, 'c2'), newChore('oleh')));
+  await assertFails(updateDoc(chorePath(d), {points: 1}));
+  await assertFails(deleteDoc(chorePath(d)));
+  await assertFails(complete('oleh'));
+});
+
+test('takes every schedule of the app', async () => {
+  const d = db('vlad');
+  for (const schedule of [
+    {type: 'once', deadline: 0},
+    {type: 'everyDays', days: 60, deadline: 1439},
+    {type: 'weekdays', days: [1, 3, 5], deadline: 720},
+    {type: 'asNeeded', within: 'threeHours'},
+  ]) {
+    await assertSucceeds(setDoc(chorePath(d, `new-${schedule.type}`), newChore('vlad', {schedule})));
+  }
+});
+
+test('a chore is valid', async () => {
+  const d = db('vlad');
+  for (const bad of [
+    {title: ''},
+    {title: 'x'.repeat(41)},
+    {icon: 'dragon'},
+    {points: 100},
+    {assigneeId: 'oleh'},
+    {createdBy: 'nazar'},
+    {queue: ['nazar']},
+    {lastDone: {by: 'vlad', at: serverTimestamp()}},
+    {extra: true},
+    {schedule: {type: 'everyDays', days: 0, deadline: 1260}},
+    {schedule: {type: 'everyDays', days: 1, deadline: 1440}},
+    {schedule: {type: 'weekdays', days: [], deadline: 1260}},
+    {schedule: {type: 'weekdays', days: [8], deadline: 1260}},
+    {schedule: {type: 'never', deadline: 1260}},
+  ]) {
+    await assertFails(setDoc(chorePath(d, 'bad'), newChore('vlad', bad)));
+  }
+  await assertFails(updateDoc(chorePath(d), {points: 2}));
+  await assertFails(updateDoc(chorePath(d), {createdBy: 'nazar'}));
+});
+
+test('done: the points and the turn go in one write', async () => {
+  await assertSucceeds(complete('nazar'));
+  const week = (await getDoc(weekPath(db('vlad')))).data();
+  assert.deepEqual(Object.values(week.done).map((it) => [it.by, it.points]), [['nazar', 3]]);
+});
+
+test('the entries of others stay when one is added', async () => {
+  await complete('nazar');
+  await assertSucceeds(complete('vlad', {id: 'once', removes: true}));
+  assert.equal(Object.keys((await getDoc(weekPath(db('vlad')))).data().done).length, 2);
+});
+
+test('no points without the chore, for another or of another size', async () => {
+  await assertFails(complete('nazar', {withChore: false}));
+  await assertFails(complete('nazar', {entry: {points: 5}}));
+  await assertFails(complete('nazar', {entry: {by: 'vlad'}}));
+  await assertFails(complete('nazar', {entry: {title: 'Інше'}}));
+  await assertFails(complete('nazar', {chore: {lastDone: {by: 'vlad', at: serverTimestamp()}}}));
+  await assertFails(complete('nazar', {chore: {queue: ['oleh']}}));
+  await assertFails(complete('nazar', {key: 'c1_1'}));
+  // Only a chore that comes once goes when it is done.
+  await assertFails(complete('nazar', {removes: true}));
+});
+
+test('points go to this week only, and stay', async () => {
+  await assertFails(complete('nazar', {week: monday(-14)}));
+  await assertFails(complete('nazar', {week: monday(14)}));
+  await assertFails(complete('nazar', {week: monday(1)}));
+  await assertFails(complete('nazar', {week: 'now'}));
+  await complete('nazar');
+  const key = `c1_${due.toMillis()}`;
+  await assertFails(updateDoc(weekPath(db('vlad')), {[`done.${key}`]: deleteField()}));
+  await assertFails(updateDoc(weekPath(db('vlad')), {[`done.${key}.points`]: 5}));
+  await assertFails(deleteDoc(weekPath(db('vlad'))));
+});
+
+test('the same time does not count twice', async () => {
+  await complete('nazar');
+  await assertFails(complete('vlad'));
+  // Not even with the deadline moved back.
+  await updateDoc(chorePath(db('vlad')), {dueAt: due});
+  await assertFails(complete('vlad'));
+});
+
+test('two at once: one gets the points, the other learns about it', async () => {
+  const mark = (uid) => {
+    const d = db(uid);
+    return runTransaction(d, async (tx) => {
+      const chore = (await tx.get(chorePath(d))).data();
+      if (!chore.dueAt.isEqual(due)) throw new Error('already done');
+      const key = `c1_${due.toMillis()}`;
+      tx.update(chorePath(d), {dueAt: later, queue: [uid], lastDone: {by: uid, at: serverTimestamp()}});
+      tx.set(weekPath(d), {
+        last: key,
+        done: {[key]: {choreId: 'c1', title: chore.title, icon: chore.icon, points: chore.points, by: uid, at: serverTimestamp()}},
+      }, {merge: true});
+    });
+  };
+  const results = await Promise.allSettled([mark('vlad'), mark('nazar')]);
+  assert.deepEqual(results.map((it) => it.status).sort(), ['fulfilled', 'rejected']);
+  assert.equal(Object.keys((await getDoc(weekPath(db('vlad')))).data().done).length, 1);
+});
+
+test('a room is created with twenty chores in one write', async () => {
+  const d = db('oleh');
+  const batch = writeBatch(d);
+  batch.set(doc(d, 'rooms', 'r2'), {
+    name: 'Квартира',
+    code: 'B7K29Q',
+    ownerId: 'oleh',
+    members: {oleh: {name: 'oleh', pig: 'plain', joinedAt: serverTimestamp()}},
+    createdAt: serverTimestamp(),
+  });
+  batch.set(doc(d, 'roomCodes', 'B7K29Q'), {roomId: 'r2'});
+  batch.update(doc(d, 'users', 'oleh'), {roomId: 'r2'});
+  for (let i = 0; i < 20; i++) {
+    batch.set(doc(d, 'rooms', 'r2', 'chores', `c${i}`), newChore('oleh', {offset: i, schedule: {type: 'weekdays', days: [1, 2, 3], deadline: 1260}}));
+  }
+  await assertSucceeds(batch.commit());
+});
+
+test('the last one out takes the chores and the weeks along', async () => {
+  await complete('nazar');
+  const nazar = db('nazar');
+  const leave = writeBatch(nazar);
+  leave.update(doc(nazar, 'rooms', 'r1'), {'members.nazar': deleteField()});
+  leave.update(doc(nazar, 'users', 'nazar'), {roomId: null});
+  await assertSucceeds(leave.commit());
+  await assertFails(getDoc(chorePath(nazar)));
+
+  const d = db('vlad');
+  const batch = writeBatch(d);
+  batch.delete(chorePath(d));
+  batch.delete(chorePath(d, 'once'));
+  batch.delete(weekPath(d));
+  batch.delete(doc(d, 'rooms', 'r1'));
+  batch.delete(doc(d, 'roomCodes', 'A7K29Q'));
+  batch.update(doc(d, 'users', 'vlad'), {roomId: null});
+  await assertSucceeds(batch.commit());
+});
