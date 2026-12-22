@@ -1,0 +1,90 @@
+# Архітектура
+
+Clean Architecture (три шари) + Cubit + код за фічами. Бекенд: Firebase.
+
+## Шари
+
+```
+presentation  ──►  domain  ◄──  data
+ (Cubit, UI)     (чистий Dart)  (Firebase, DTO)
+```
+
+| Шар | Що містить | Що заборонено |
+|---|---|---|
+| **domain** | entities, інтерфейси репозиторіїв, use cases | Flutter, Firebase, `json_annotation`, `data/`, `presentation/` |
+| **data** | DTO, реалізації репозиторіїв | `presentation/` |
+| **presentation** | сторінки, віджети, Cubit | `data/` |
+
+Так логіка черги й балів перевіряється без телефона і без Firebase.
+
+## Папки
+
+```
+lib/
+├── main.dart              ← лише викликає bootstrap()
+├── app/                   ← bootstrap, App, DI, роутер
+├── core/                  ← технічне, без бізнес-логіки
+│   ├── result/            ← Result, Failure
+│   ├── firebase/          ← firebaseCall: винятки → Failure
+│   ├── l10n/              ← мова телефона
+│   └── ui/                ← тема, спільні віджети, тексти помилок
+├── features/<feature>/
+│   ├── data/              ← dto/, *_repository_impl.dart
+│   ├── domain/            ← entities/, *_repository.dart, usecases/
+│   ├── presentation/      ← *_page, *_cubit, *_state, widgets/
+│   └── <feature>_module.dart
+└── gen/                   ← згенероване
+```
+
+Папки шарів створюємо, коли в них є що покласти.
+
+**Між фічами:** фіча не імпортує `data/` чи `presentation/` іншої, лише її `domain/`. Переходи йдуть через `app/router/routes.dart`.
+
+**Імена:** entity без суфікса (`Chore`), DTO з суфіксом (`ChoreDto`), use case з суфіксом (`CompleteChoreUseCase`).
+
+## Помилки
+
+| Код Firebase | Failure |
+|---|---|
+| `unavailable`, `deadline-exceeded`, `network-request-failed`, таймаут | `NetworkFailure` |
+| `unauthenticated` | `UnauthorizedFailure` |
+| `permission-denied` | `ForbiddenFailure` |
+| `not-found` | `NotFoundFailure` |
+| `already-exists`, `aborted` | `ConflictFailure` |
+| решта | `UnexpectedFailure`, деталі в лозі |
+
+Екран показує `failure.text` з `core/ui/failure_text.dart`.
+
+```dart
+Future<Result<Room>> findByCode(String code) => firebaseCall(() async { ... });
+```
+
+## Стан екрана
+
+```dart
+enum ChoresStatus { loading, loaded, failure }
+
+@freezed
+abstract class ChoresState with _$ChoresState {
+  const factory ChoresState({
+    @Default(ChoresStatus.loading) ChoresStatus status,
+    @Default([]) List<Chore> chores,
+    Failure? failure,
+  }) = _ChoresState;
+}
+```
+
+Навігацію і снекбари робить `BlocListener`, а не Cubit. Сторінку понад ~200 рядків ділимо на `widgets/`.
+
+## DI
+
+| Що | Як |
+|---|---|
+| Репозиторії | `registerLazySingleton` |
+| Use cases, Cubit | `registerFactory` |
+
+Кожна фіча має `register<Feature>(GetIt sl)`, усі вони викликаються в `app/di.dart`.
+
+## Ще не вирішено
+
+Структура бази Firestore, правила доступу і стан сесії: узгоджуємо перед стадією 2.

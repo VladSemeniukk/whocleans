@@ -1,0 +1,21 @@
+{
+  "appTitle": "Who Cleans?",
+  "tabs": {
+    "home": "Home",
+    "rating": "Rating",
+    "chores": "Chores"
+  },
+  "home": {
+    "title": "Home"
+  },
+  "rating": {
+    "title": "Rating"
+  },
+  "chores": {
+    "title": "Chores"
+  },
+  "errors": {
+    "network": "No internet. Check the connection and try again.",
+    "generic": "Something went wrong. Try again."
+  }
+}

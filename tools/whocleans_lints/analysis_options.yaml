@@ -1,0 +1,7 @@
+# The plugin's own options. Without this file it inherits app/analysis_options.yaml,
+# whose flutter_lints include this pure Dart package can't resolve.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
