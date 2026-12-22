@@ -11,6 +11,11 @@ abstract final class Routes {
   /// The room with its neighbours, over the tabs too.
   static const room = '/room';
 
+  static const newChore = '/new-chore';
+
+  /// After a chore is done. Takes its points as `extra`.
+  static const choreDone = '/chore-done';
+
   // Before the tabs; session_redirect.dart picks among them.
   static const start = '/start';
   static const signIn = '/sign-in';

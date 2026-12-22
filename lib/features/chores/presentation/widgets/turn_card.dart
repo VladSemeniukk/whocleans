@@ -1,0 +1,128 @@
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/ui/theme/app_colors.dart';
+import '../../../../core/ui/theme/app_text_styles.dart';
+import '../../../../gen/locale_keys.gen.dart';
+import '../../../profile/presentation/widgets/pig_avatar.dart';
+import '../../domain/chore_board.dart';
+import '../../domain/entities/done_chore.dart';
+import '../chore_action_cubit.dart';
+import 'chore_card.dart';
+import 'chore_text.dart';
+import 'do_chore_sheet.dart';
+import 'points.dart';
+
+/// A chore of today with whose turn it is. A swipe to the right or a tap
+/// marks it as done, also for a neighbour.
+class TurnCard extends StatelessWidget {
+  const TurnCard(
+    this.turn, {
+    super.key,
+    required this.board,
+    required this.roomId,
+  });
+
+  final Turn turn;
+  final ChoreBoard board;
+  final String roomId;
+
+  bool get _mine => turn.member.id == board.myId;
+
+  void _complete(BuildContext context) {
+    unawaited(HapticFeedback.mediumImpact());
+    unawaited(
+      context.read<ChoreActionCubit>().complete(
+        roomId: roomId,
+        chore: turn.chore,
+        userId: board.myId,
+      ),
+    );
+  }
+
+  Future<void> _ask(BuildContext context) async {
+    final confirmed = await showDoChoreSheet(
+      context,
+      turn: turn,
+      mine: _mine,
+      now: board.now,
+    );
+    if (confirmed && context.mounted) _complete(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final late = board.isOverdue(turn);
+    final running = context.select<ChoreActionCubit, bool>(
+      (cubit) => cubit.state.isRunning(turn.chore),
+    );
+    final due = ChoreText.due(turn, board.now);
+    return Dismissible(
+      key: ValueKey(turn.chore.id),
+      direction: running ? DismissDirection.none : DismissDirection.startToEnd,
+      dismissThresholds: const {DismissDirection.startToEnd: 0.35},
+      // The card comes back; the list changes once the server has it.
+      confirmDismiss: (_) async {
+        _complete(context);
+        return false;
+      },
+      background: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: AlignmentDirectional.centerStart,
+        decoration: BoxDecoration(
+          color: c.accentSecondary,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.outline, width: 2),
+        ),
+        child: Text(
+          LocaleKeys.chores_swipeDone.tr(),
+          style: AppTextStyles.bodyStrong.copyWith(fontSize: 14),
+        ),
+      ),
+      child: ChoreCard(
+        title: turn.chore.title,
+        details: _mine && !late
+            ? due
+            : '${_mine ? LocaleKeys.chores_you.tr() : turn.member.name} · $due',
+        look: late ? ChoreCardLook.late : ChoreCardLook.plain,
+        leading: PigAvatar(turn.member.pig, size: 40),
+        trailing: running
+            ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              )
+            : PointsBadge(turn.chore.points),
+        onTap: running ? null : () => unawaited(_ask(context)),
+      ),
+    );
+  }
+}
+
+/// A chore somebody did today.
+class DoneCard extends StatelessWidget {
+  const DoneCard(this.entry, {super.key, required this.board});
+
+  final DoneChore entry;
+  final ChoreBoard board;
+
+  @override
+  Widget build(BuildContext context) {
+    final member = board.member(entry.by);
+    final name = entry.by == board.myId
+        ? LocaleKeys.chores_you.tr()
+        : member?.name;
+    final counted = LocaleKeys.chores_counted.tr();
+    return ChoreCard(
+      title: entry.title,
+      details: name == null ? counted : '$name · $counted',
+      look: ChoreCardLook.done,
+      leading: member == null ? null : PigAvatar(member.pig, size: 40),
+      trailing: PointsBadge(entry.points, done: true),
+    );
+  }
+}

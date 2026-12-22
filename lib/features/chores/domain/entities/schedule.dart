@@ -16,6 +16,9 @@ sealed class TimedSchedule extends Schedule {
   /// Minutes since midnight.
   final int deadline;
 
+  /// The same days with another [deadline].
+  TimedSchedule by(int deadline);
+
   bool _isOn(DateTime day) => true;
 
   /// The first deadline that is still ahead of [from].
@@ -48,6 +51,9 @@ final class Once extends TimedSchedule {
   const Once([super.deadline = TimedSchedule.evening]);
 
   @override
+  Once by(int deadline) => Once(deadline);
+
+  @override
   DateTime? next({required DateTime due, required DateTime doneAt}) => null;
 
   @override
@@ -61,6 +67,9 @@ final class EveryDays extends TimedSchedule {
   static const maxDays = 60;
 
   final int days;
+
+  @override
+  EveryDays by(int deadline) => EveryDays(days, deadline);
 
   @override
   DateTime next({required DateTime due, required DateTime doneAt}) =>
@@ -77,6 +86,9 @@ final class Weekdays extends TimedSchedule {
 
   /// [DateTime.monday] to [DateTime.sunday], in order.
   final List<int> days;
+
+  @override
+  Weekdays by(int deadline) => Weekdays(days, deadline);
 
   @override
   bool _isOn(DateTime day) => days.contains(day.weekday);

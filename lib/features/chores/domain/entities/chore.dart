@@ -20,6 +20,30 @@ enum ChoreIcon {
 
   /// An icon from a newer app version shows as the star.
   static ChoreIcon parse(Object? name) => values.asNameMap()[name] ?? other;
+
+  /// The icon for a [title] in Ukrainian or English, or the star.
+  static ChoreIcon guess(String title) {
+    final text = title.toLowerCase();
+    for (final MapEntry(key: icon, value: roots) in _roots.entries) {
+      if (roots.any(text.contains)) return icon;
+    }
+    return other;
+  }
+
+  // The first match wins: «помити посуд» is about the dishes.
+  static const _roots = {
+    trash: ['смітт', 'trash', 'garbage', 'rubbish'],
+    vacuum: ['пилосос', 'vacuum'],
+    pet: ['кот', 'кіт', 'киць', 'собак', 'твар', 'пес', 'pet', 'cat', 'dog'],
+    windows: ['вікн', 'дзеркал', 'window', 'mirror'],
+    plants: ['квіт', 'рослин', 'вазон', 'plant', 'flower'],
+    laundry: ['прання', 'попрати', 'рушник', 'білизн', 'laundry', 'towel'],
+    shopping: ['купити', 'покупк', 'продукт', 'buy', 'shop', 'groceries'],
+    stove: ['плит', 'духовк', 'stove', 'oven'],
+    bathroom: ['санвуз', 'туалет', 'унітаз', 'ванн', 'душ', 'bath', 'toilet'],
+    dishes: ['посуд', 'тарілк', 'dish', 'plates'],
+    floor: ['підлог', 'підмес', 'floor', 'mop', 'sweep'],
+  };
 }
 
 /// What a chore gives: easy, medium, hard.
@@ -50,6 +74,15 @@ class ChoreDraft extends Equatable {
   /// Puts the first time off by this many days, so the weekly chores of a new
   /// room don't all come on the first day.
   final int startsIn;
+
+  ChoreDraft worth(int points) => ChoreDraft(
+    title: title,
+    icon: icon,
+    points: points,
+    schedule: schedule,
+    assigneeId: assigneeId,
+    startsIn: startsIn,
+  );
 
   /// `null` for a chore that waits to be called for.
   DateTime? firstDue(DateTime now) => switch (schedule) {

@@ -1,0 +1,100 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../gen/locale_keys.gen.dart';
+import '../../domain/chore_board.dart';
+import '../../domain/entities/chore.dart';
+import '../../domain/entities/schedule.dart';
+
+/// How the chores tell their days and times.
+abstract final class ChoreText {
+  static String weekday(int day) => switch (day) {
+    DateTime.monday => LocaleKeys.weekdays_d1,
+    DateTime.tuesday => LocaleKeys.weekdays_d2,
+    DateTime.wednesday => LocaleKeys.weekdays_d3,
+    DateTime.thursday => LocaleKeys.weekdays_d4,
+    DateTime.friday => LocaleKeys.weekdays_d5,
+    DateTime.saturday => LocaleKeys.weekdays_d6,
+    _ => LocaleKeys.weekdays_d7,
+  }.tr();
+
+  /// «щодня», «Пн, Чт».
+  static String days(Schedule schedule) => switch (schedule) {
+    Once() => LocaleKeys.schedule_once.tr(),
+    EveryDays(days: 1) => LocaleKeys.schedule_daily.tr(),
+    EveryDays(days: 7) => LocaleKeys.schedule_weekly.tr(),
+    EveryDays(:final days) => LocaleKeys.schedule_everyDays.plural(days),
+    Weekdays(:final days) => days.map(weekday).join(', '),
+    AsNeeded() => LocaleKeys.schedule_asNeeded.tr(),
+  };
+
+  /// «Пн, Чт · до 21:00».
+  static String schedule(Schedule schedule) => capital(switch (schedule) {
+    TimedSchedule(:final deadline) => '${days(schedule)} · ${by(deadline)}',
+    AsNeeded() => days(schedule),
+  });
+
+  /// «до 21:00», from the minutes since midnight.
+  static String by(int minutes) => LocaleKeys.due_by.tr(
+    args: ['${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')}'],
+  );
+
+  /// «до 21:00», or «прострочено 2 год».
+  static String due(Turn turn, DateTime now) {
+    final late = now.difference(turn.due);
+    if (late.isNegative) return by(turn.due.hour * 60 + turn.due.minute);
+    return LocaleKeys.due_late.tr(
+      args: [
+        if (late.inHours == 0)
+          LocaleKeys.due_minutes.tr(args: ['${late.inMinutes}'])
+        else if (late.inDays == 0)
+          LocaleKeys.due_hours.tr(args: ['${late.inHours}'])
+        else
+          LocaleKeys.due_days.tr(args: ['${late.inDays}']),
+      ],
+    );
+  }
+
+  /// «сьогодні», «учора», «12 днів тому».
+  static String ago(DateTime at, DateTime now) {
+    final day = at.toLocal();
+    final days = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
+    return switch (days) {
+      <= 0 => LocaleKeys.due_today.tr(),
+      1 => LocaleKeys.due_yesterday.tr(),
+      _ => LocaleKeys.due_daysAgo.plural(days),
+    };
+  }
+
+  /// «29 груд.»
+  static String date(BuildContext context, DateTime date) =>
+      MaterialLocalizations.of(context).formatShortMonthDay(date.toLocal());
+
+  static String icon(ChoreIcon icon) => switch (icon) {
+    ChoreIcon.trash => LocaleKeys.choreIcons_trash,
+    ChoreIcon.dishes => LocaleKeys.choreIcons_dishes,
+    ChoreIcon.floor => LocaleKeys.choreIcons_floor,
+    ChoreIcon.vacuum => LocaleKeys.choreIcons_vacuum,
+    ChoreIcon.windows => LocaleKeys.choreIcons_windows,
+    ChoreIcon.bathroom => LocaleKeys.choreIcons_bathroom,
+    ChoreIcon.stove => LocaleKeys.choreIcons_stove,
+    ChoreIcon.plants => LocaleKeys.choreIcons_plants,
+    ChoreIcon.laundry => LocaleKeys.choreIcons_laundry,
+    ChoreIcon.shopping => LocaleKeys.choreIcons_shopping,
+    ChoreIcon.pet => LocaleKeys.choreIcons_pet,
+    ChoreIcon.other => LocaleKeys.choreIcons_star,
+  }.tr();
+
+  static String difficulty(int points) => switch (points) {
+    1 => LocaleKeys.choreForm_easy,
+    3 => LocaleKeys.choreForm_medium,
+    _ => LocaleKeys.choreForm_hard,
+  }.tr();
+
+  static String capital(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+}

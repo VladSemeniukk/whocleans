@@ -1,0 +1,126 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/ui/theme/app_colors.dart';
+import '../../../../core/ui/theme/app_dimens.dart';
+import '../../../../core/ui/theme/app_text_styles.dart';
+import '../../../../core/ui/widgets/app_button.dart';
+import '../../../../core/ui/widgets/pig_scene.dart';
+import '../../../../gen/assets.gen.dart';
+import '../../../../gen/locale_keys.gen.dart';
+import '../../../profile/presentation/widgets/pig_avatar.dart';
+import '../../domain/chore_board.dart';
+import '../widgets/chore_card.dart';
+import '../widgets/chore_text.dart';
+import '../widgets/points.dart';
+import '../widgets/turn_card.dart';
+
+/// Figma `v2-08 Справи`, and `v2-27 Справи · порожньо` when nothing is left.
+class TodayTab extends StatelessWidget {
+  const TodayTab({
+    super.key,
+    required this.board,
+    required this.roomId,
+    required this.onAdd,
+  });
+
+  final ChoreBoard board;
+  final String roomId;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget turn(Turn turn) => TurnCard(turn, board: board, roomId: roomId);
+    Widget title(String key, int count, [Color? color]) =>
+        ChoreSectionTitle(key.tr(args: ['$count']), color: color);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        if (board.today.isEmpty) ..._empty(context),
+        if (board.overdue.isNotEmpty) ...[
+          title(
+            LocaleKeys.chores_overdue,
+            board.overdue.length,
+            c.statusDanger,
+          ),
+          ...board.overdue.map(turn),
+        ],
+        if (board.mine.isNotEmpty) ...[
+          title(LocaleKeys.chores_mine, board.mine.length, c.textPrimary),
+          ...board.mine.map(turn),
+          Text(
+            LocaleKeys.chores_swipeHint.tr(),
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              color: c.textSecondary,
+            ),
+          ),
+        ],
+        if (board.neighbours.isNotEmpty) ...[
+          title(
+            LocaleKeys.chores_neighbours,
+            board.neighbours.length,
+            c.textPrimary,
+          ),
+          ...board.neighbours.map(turn),
+        ],
+        if (board.doneToday.isNotEmpty) ...[
+          title(LocaleKeys.chores_doneToday, board.doneToday.length),
+          for (final entry in board.doneToday) DoneCard(entry, board: board),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _empty(BuildContext context) {
+    final c = context.colors;
+    final none = board.chores.isEmpty;
+    final tomorrow = board.ahead(1);
+    return [
+      const SizedBox(height: AppSpacing.s12),
+      PigScene(
+        pig: Assets.images.pigs.asleep,
+        text: LocaleKeys.chores_emptyBubble.tr(),
+        blob: c.accentHighlight.withValues(alpha: 0.4),
+      ),
+      Text(
+        (none ? LocaleKeys.chores_noneTitle : LocaleKeys.chores_emptyTitle)
+            .tr(),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.title.copyWith(fontSize: 30),
+      ),
+      Text(
+        (none ? LocaleKeys.chores_noneDetails : LocaleKeys.chores_emptyDetails)
+            .tr(),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.body.copyWith(
+          fontSize: 15,
+          color: c.textSecondary,
+        ),
+      ),
+      if (tomorrow.isNotEmpty) ...[
+        ChoreSectionTitle(LocaleKeys.chores_tomorrow.tr()),
+        for (final turn in tomorrow)
+          ChoreCard(
+            title: turn.chore.title,
+            details:
+                '${turn.member.id == board.myId ? LocaleKeys.chores_you.tr() : turn.member.name}'
+                ' · ${ChoreText.due(turn, board.now)}',
+            leading: PigAvatar(turn.member.pig, size: 40),
+            trailing: PointsBadge(turn.chore.points),
+          ),
+      ],
+      if (board.doneToday.isEmpty)
+        Center(
+          child: AppButton(
+            label: LocaleKeys.chores_addFirst.tr(),
+            kind: AppButtonKind.accent,
+            hug: true,
+            onTap: onAdd,
+          ),
+        ),
+    ];
+  }
+}

@@ -6,7 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/sign_in_cubit.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
+import '../../features/chores/presentation/chore_action_cubit.dart';
+import '../../features/chores/presentation/chores_cubit.dart';
 import '../../features/chores/presentation/chores_page.dart';
+import '../../features/chores/presentation/done/chore_done_page.dart';
+import '../../features/chores/presentation/form/add_chore_page.dart';
+import '../../features/chores/presentation/save_chore_cubit.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/profile/domain/entities/profile.dart';
 import '../../features/profile/presentation/profile_setup_cubit.dart';
@@ -34,6 +39,8 @@ import 'stream_listenable.dart';
 
 GoRouter createRouter(SessionCubit session) {
   void signOut() => unawaited(session.signOut());
+  void showDone(BuildContext context, int points) =>
+      unawaited(context.push(Routes.choreDone, extra: points));
 
   return GoRouter(
     initialLocation: Routes.start,
@@ -112,8 +119,11 @@ GoRouter createRouter(SessionCubit session) {
               GoRoute(
                 path: Routes.home,
                 builder: (context, _) => _InRoom(
-                  builder: (_) => HomePage(
+                  builder: (me) => HomePage(
+                    myId: me.id,
                     onRoom: () => unawaited(context.push(Routes.room)),
+                    onChores: () => context.go(Routes.chores),
+                    onCompleted: (points) => showDone(context, points),
                   ),
                 ),
               ),
@@ -123,7 +133,12 @@ GoRouter createRouter(SessionCubit session) {
             routes: [
               GoRoute(
                 path: Routes.rating,
-                builder: (_, _) => const RatingPage(),
+                builder: (context, _) => _InRoom(
+                  builder: (me) => RatingPage(
+                    myId: me.id,
+                    onChores: () => context.go(Routes.chores),
+                  ),
+                ),
               ),
             ],
           ),
@@ -131,7 +146,14 @@ GoRouter createRouter(SessionCubit session) {
             routes: [
               GoRoute(
                 path: Routes.chores,
-                builder: (_, _) => const ChoresPage(),
+                builder: (context, _) => _InRoom(
+                  builder: (me) => ChoresPage(
+                    myId: me.id,
+                    onAdd: () => unawaited(context.push(Routes.newChore)),
+                    onCompleted: (points) => showDone(context, points),
+                    newSaveCubit: () => sl<SaveChoreCubit>(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -144,6 +166,22 @@ GoRouter createRouter(SessionCubit session) {
             create: (_) => sl<LeaveRoomCubit>(),
             child: RoomPage(myId: me.id, onSignOut: signOut),
           ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.newChore,
+        builder: (context, _) => _InRoom(
+          builder: (me) => BlocProvider(
+            create: (_) => sl<SaveChoreCubit>(),
+            child: AddChorePage(myId: me.id, onClose: () => context.pop()),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.choreDone,
+        builder: (context, state) => ChoreDonePage(
+          points: state.extra! as int,
+          onHome: () => context.go(Routes.home),
         ),
       ),
       GoRoute(path: Routes.wheel, builder: (_, _) => const WheelPage()),
@@ -180,7 +218,7 @@ class _WhenSessionState<S extends SessionState> extends State<_WhenSession<S>> {
   };
 }
 
-/// A page that shows the room of the user.
+/// A page that shows the room of the user and its chores.
 class _InRoom extends StatelessWidget {
   const _InRoom({required this.builder});
 
@@ -188,8 +226,13 @@ class _InRoom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _WhenSession<SessionInRoom>(
-    builder: (session) => BlocProvider(
-      create: (_) => sl<RoomCubit>(param1: session.roomId),
+    builder: (session) => MultiBlocProvider(
+      // Lazy: only what the page reads starts to listen.
+      providers: [
+        BlocProvider(create: (_) => sl<RoomCubit>(param1: session.roomId)),
+        BlocProvider(create: (_) => sl<ChoresCubit>(param1: session.roomId)),
+        BlocProvider(create: (_) => sl<ChoreActionCubit>()),
+      ],
       child: builder(session.profile),
     ),
   );
