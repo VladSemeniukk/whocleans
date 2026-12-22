@@ -33,25 +33,23 @@ class TurnCard extends StatelessWidget {
 
   bool get _mine => turn.member.id == board.myId;
 
-  void _complete(BuildContext context) {
+  void _complete(ChoreActionCubit cubit) {
     unawaited(HapticFeedback.mediumImpact());
     unawaited(
-      context.read<ChoreActionCubit>().complete(
-        roomId: roomId,
-        chore: turn.chore,
-        userId: board.myId,
-      ),
+      cubit.complete(roomId: roomId, chore: turn.chore, userId: board.myId),
     );
   }
 
   Future<void> _ask(BuildContext context) async {
+    // The card is gone if a neighbour does the chore while the sheet is open.
+    final cubit = context.read<ChoreActionCubit>();
     final confirmed = await showDoChoreSheet(
       context,
       turn: turn,
       mine: _mine,
       now: board.now,
     );
-    if (confirmed && context.mounted) _complete(context);
+    if (confirmed) _complete(cubit);
   }
 
   @override
@@ -68,7 +66,7 @@ class TurnCard extends StatelessWidget {
       dismissThresholds: const {DismissDirection.startToEnd: 0.35},
       // The card comes back; the list changes once the server has it.
       confirmDismiss: (_) async {
-        _complete(context);
+        _complete(context.read<ChoreActionCubit>());
         return false;
       },
       background: Container(

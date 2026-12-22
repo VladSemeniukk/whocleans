@@ -53,7 +53,7 @@ class ChoreActionCubit extends Cubit<ChoreActionState> {
     Future<Result<void>> Function() action,
     ChoreActionStatus done,
   ) async {
-    if (state.status == ChoreActionStatus.running) return;
+    if (isClosed || state.status == ChoreActionStatus.running) return;
     emit(ChoreActionState(status: ChoreActionStatus.running, chore: chore));
     final result = await action();
     if (isClosed) return;
