@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="273" height="273" viewBox="0 0 273 273" fill="none">
+<g>
+<ellipse id="Shadow" opacity="0.08" cx="136.5" cy="257.25" rx="78.75" ry="9.45" fill="black" />
+<path d="M33.2906 83.9999C16.4906 48.2999 26.9906 4.19995 54.2906 4.19995C79.4906 4.19995 98.3906 37.7999 104.691 60.8999L33.2906 83.9999Z" fill="#FF9DB6" stroke-width="7.35" stroke="#1D1A2B" />
+<path d="M39.9163 54.6C33.6163 33.6 42.0163 16.8 56.7163 16.8C69.3163 16.8 77.7163 33.6 79.8163 46.2L39.9163 54.6Z" fill="#FFD3DF" />
+<path d="M235.2 83.9999C252 48.2999 241.5 4.19995 214.2 4.19995C189 4.19995 170.1 37.7999 163.8 60.8999L235.2 83.9999Z" fill="#FF9DB6" stroke-width="7.35" stroke="#1D1A2B" />
+<path d="M228.9 54.6C235.2 33.6 226.8 16.8 212.1 16.8C199.5 16.8 191.1 33.6 189 46.2L228.9 54.6Z" fill="#FFD3DF" />
+<g>
+<ellipse cx="96.6" cy="233.1" rx="21" ry="16.8" fill="#FFB8CA" />
+<mask id="stroke0_22_44" maskUnits="userSpaceOnUse" x="67.6" y="208.3" width="58" height="49" fill="black">
+<rect fill="white" x="67.6" y="208.3" width="58" height="49" />
+<path d="M117.6 233.1C117.6 242.378 108.198 249.9 96.6 249.9C85.002 249.9 75.6 242.378 75.6 233.1C75.6 223.822 85.002 216.3 96.6 216.3C108.198 216.3 117.6 223.822 117.6 233.1Z" />
+</mask>
+<ellipse cx="96.6" cy="233.1" rx="21" ry="16.8" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke0_22_44)" />
+</g>
+<g>
+<ellipse cx="176.4" cy="233.1" rx="21" ry="16.8" fill="#FFB8CA" />
+<mask id="stroke1_22_44" maskUnits="userSpaceOnUse" x="147.4" y="208.3" width="58" height="49" fill="black">
+<rect fill="white" x="147.4" y="208.3" width="58" height="49" />
+<path d="M197.4 233.1C197.4 242.378 187.998 249.9 176.4 249.9C164.802 249.9 155.4 242.378 155.4 233.1C155.4 223.822 164.802 216.3 176.4 216.3C187.998 216.3 197.4 223.822 197.4 233.1Z" />
+</mask>
+<ellipse cx="176.4" cy="233.1" rx="21" ry="16.8" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke1_22_44)" />
+</g>
+<path d="M239.4 165.405C249.9 150.705 264.6 159.105 256.2 169.605C249.9 175.905 243.6 165.405 254.1 159.105" stroke-width="6.3" stroke-linecap="round" stroke-linejoin="round" stroke="#1D1A2B" />
+<g>
+<ellipse cx="136.5" cy="137.55" rx="105" ry="99.75" fill="#FFB8CA" />
+<mask id="stroke2_22_44" maskUnits="userSpaceOnUse" x="23.5" y="29.8" width="226" height="215" fill="black">
+<rect fill="white" x="23.5" y="29.8" width="226" height="215" />
+<path d="M241.5 137.55C241.5 192.64 194.49 237.3 136.5 237.3C78.5101 237.3 31.5 192.64 31.5 137.55C31.5 82.4596 78.5101 37.8 136.5 37.8C194.49 37.8 241.5 82.4596 241.5 137.55Z" />
+</mask>
+<ellipse cx="136.5" cy="137.55" rx="105" ry="99.75" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke2_22_44)" />
+</g>
+<ellipse id="Mud spot" cx="171.481" cy="73.4905" rx="17.85" ry="12.6" transform="rotate(15 171.481 73.4905)" fill="#8A5A3B" />
+<g>
+<ellipse cx="49.2826" cy="167.647" rx="15.75" ry="21" transform="rotate(-20 49.2826 167.647)" fill="#FFB8CA" />
+<mask id="stroke3_22_44" maskUnits="userSpaceOnUse" x="17.0463" y="132.444" width="64.0027" height="70.5771" fill="black">
+<rect fill="white" x="17.0463" y="132.444" width="64.0027" height="70.5771" />
+<path d="M64.0827 162.26C68.0495 173.158 64.6389 184.405 56.465 187.38C48.2911 190.355 38.4492 183.932 34.4824 173.034C30.5157 162.135 33.9263 150.888 42.1002 147.913C50.2741 144.938 60.116 151.361 64.0827 162.26Z" />
+</mask>
+<path d="M64.0827 162.26C68.0495 173.158 64.6389 184.405 56.465 187.38C48.2911 190.355 38.4492 183.932 34.4824 173.034C30.5157 162.135 33.9263 150.888 42.1002 147.913C50.2741 144.938 60.116 151.361 64.0827 162.26Z" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke3_22_44)" />
+</g>
+<g>
+<ellipse cx="221.818" cy="178.42" rx="15.75" ry="21" transform="rotate(20 221.818 178.42)" fill="#FFB8CA" />
+<mask id="stroke4_22_44" maskUnits="userSpaceOnUse" x="189.581" y="143.046" width="64.0027" height="70.5771" fill="black">
+<rect fill="white" x="189.581" y="143.046" width="64.0027" height="70.5771" />
+<path d="M236.618 183.807C232.651 194.706 222.809 201.129 214.635 198.154C206.461 195.179 203.051 183.932 207.018 173.034C210.984 162.135 220.826 155.712 229 158.687C237.174 161.662 240.585 172.909 236.618 183.807Z" />
+</mask>
+<path d="M236.618 183.807C232.651 194.706 222.809 201.129 214.635 198.154C206.461 195.179 203.051 183.932 207.018 173.034C210.984 162.135 220.826 155.712 229 158.687C237.174 161.662 240.585 172.909 236.618 183.807Z" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke4_22_44)" />
+</g>
+<ellipse id="Blush L" opacity="0.45" cx="72.45" cy="157.5" rx="17.85" ry="10.5" fill="#FF5F8A" />
+<ellipse id="Blush R" opacity="0.45" cx="202.65" cy="157.5" rx="17.85" ry="10.5" fill="#FF5F8A" />
+<g>
+<ellipse cx="90.3" cy="107.1" rx="25.2" ry="29.4" fill="white" />
+<mask id="stroke5_22_44" maskUnits="userSpaceOnUse" x="57.1" y="69.7" width="66" height="75" fill="black">
+<rect fill="white" x="57.1" y="69.7" width="66" height="75" />
+<path d="M115.5 107.1C115.5 123.337 104.218 136.5 90.3 136.5C76.3824 136.5 65.1 123.337 65.1 107.1C65.1 90.8628 76.3824 77.7 90.3 77.7C104.218 77.7 115.5 90.8628 115.5 107.1Z" />
+</mask>
+<ellipse cx="90.3" cy="107.1" rx="25.2" ry="29.4" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke5_22_44)" />
+</g>
+<g>
+<ellipse cx="182.7" cy="107.1" rx="25.2" ry="29.4" fill="white" />
+<mask id="stroke6_22_44" maskUnits="userSpaceOnUse" x="149.5" y="69.7" width="66" height="75" fill="black">
+<rect fill="white" x="149.5" y="69.7" width="66" height="75" />
+<path d="M207.9 107.1C207.9 123.337 196.618 136.5 182.7 136.5C168.782 136.5 157.5 123.337 157.5 107.1C157.5 90.8628 168.782 77.7 182.7 77.7C196.618 77.7 207.9 90.8628 207.9 107.1Z" />
+</mask>
+<ellipse cx="182.7" cy="107.1" rx="25.2" ry="29.4" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke6_22_44)" />
+</g>
+<ellipse id="Pupil L" cx="96.6" cy="115.29" rx="12.6" ry="14.49" fill="#1D1A2B" />
+<ellipse id="Pupil R" cx="189" cy="115.29" rx="12.6" ry="14.49" fill="#1D1A2B" />
+<circle id="Shine L" cx="92.4" cy="107.1" r="4.2" fill="white" />
+<circle id="Shine R" cx="184.8" cy="107.1" r="4.2" fill="white" />
+<g>
+<ellipse cx="136.5" cy="166.95" rx="39.9" ry="28.35" fill="#FF86A6" />
+<mask id="stroke7_22_44" maskUnits="userSpaceOnUse" x="88.6" y="130.6" width="96" height="73" fill="black">
+<rect fill="white" x="88.6" y="130.6" width="96" height="73" />
+<path d="M176.4 166.95C176.4 182.607 158.536 195.3 136.5 195.3C114.464 195.3 96.6 182.607 96.6 166.95C96.6 151.293 114.464 138.6 136.5 138.6C158.536 138.6 176.4 151.293 176.4 166.95Z" />
+</mask>
+<ellipse cx="136.5" cy="166.95" rx="39.9" ry="28.35" stroke-width="14.7" stroke="#1D1A2B" mask="url(#stroke7_22_44)" />
+</g>
+<ellipse id="Nostril L" cx="123.9" cy="165.9" rx="6.3" ry="10.5" fill="#1D1A2B" />
+<ellipse id="Nostril R" cx="149.1" cy="165.9" rx="6.3" ry="10.5" fill="#1D1A2B" />
+<g>
+<path d="M119.7 201.6C130.9 214.2 142.1 214.2 153.3 201.6Z" fill="#FF4F7B" />
+<path d="M119.7 201.6C130.9 214.2 142.1 214.2 153.3 201.6" stroke-width="7.35" stroke-linecap="round" stroke-linejoin="round" stroke="#1D1A2B" />
+</g>
+</g>
+</svg>

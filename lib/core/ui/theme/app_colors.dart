@@ -14,6 +14,7 @@ class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.bgBase,
     required this.bgSurface,
+    required this.bgMuted,
     required this.bgInverse,
     required this.textPrimary,
     required this.textSecondary,
@@ -22,11 +23,14 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accentPrimary,
     required this.accentOrange,
     required this.accentSecondary,
+    required this.accentSecondarySoft,
     required this.accentHighlight,
     required this.accentTertiary,
+    required this.accentTertiarySoft,
     required this.borderDefault,
     required this.outline,
     required this.statusDanger,
+    required this.statusDangerSoft,
   });
 
   /// `bg/base`. The screen background.
@@ -34,6 +38,10 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// `bg/surface`. Cards, the tab bar.
   final Color bgSurface;
+
+  /// Text fields, quiet buttons, the empty part of a progress bar. Not a Figma
+  /// variable yet.
+  final Color bgMuted;
 
   /// Dark buttons, the wheel button. Not a Figma variable yet.
   final Color bgInverse;
@@ -60,11 +68,17 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `accent/secondary`.
   final Color accentSecondary;
 
+  /// The invite card. Not a Figma variable yet.
+  final Color accentSecondarySoft;
+
   /// `accent/highlight`. Points.
   final Color accentHighlight;
 
   /// `accent/tertiary`.
   final Color accentTertiary;
+
+  /// The circle behind the pig. Not a Figma variable yet.
+  final Color accentTertiarySoft;
 
   /// `border/default`. Quiet lines.
   final Color borderDefault;
@@ -75,9 +89,13 @@ class AppColors extends ThemeExtension<AppColors> {
   /// `status/danger`.
   final Color statusDanger;
 
+  /// What a dangerous action leads to. Not a Figma variable yet.
+  final Color statusDangerSoft;
+
   static const light = AppColors(
     bgBase: AppPalette.cream50,
     bgSurface: AppPalette.white,
+    bgMuted: AppPalette.cream100,
     bgInverse: AppPalette.ink900,
     textPrimary: AppPalette.ink900,
     textSecondary: AppPalette.ink500,
@@ -86,17 +104,21 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPrimary: AppPalette.coral500,
     accentOrange: AppPalette.orange500,
     accentSecondary: AppPalette.teal500,
+    accentSecondarySoft: AppPalette.teal100,
     accentHighlight: AppPalette.yellow500,
     accentTertiary: AppPalette.violet500,
+    accentTertiarySoft: AppPalette.violet100,
     borderDefault: AppPalette.cream200,
     outline: AppPalette.ink900,
     statusDanger: AppPalette.red500,
+    statusDangerSoft: AppPalette.red100,
   );
 
   @override
   AppColors copyWith({
     Color? bgBase,
     Color? bgSurface,
+    Color? bgMuted,
     Color? bgInverse,
     Color? textPrimary,
     Color? textSecondary,
@@ -105,14 +127,18 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentPrimary,
     Color? accentOrange,
     Color? accentSecondary,
+    Color? accentSecondarySoft,
     Color? accentHighlight,
     Color? accentTertiary,
+    Color? accentTertiarySoft,
     Color? borderDefault,
     Color? outline,
     Color? statusDanger,
+    Color? statusDangerSoft,
   }) => AppColors(
     bgBase: bgBase ?? this.bgBase,
     bgSurface: bgSurface ?? this.bgSurface,
+    bgMuted: bgMuted ?? this.bgMuted,
     bgInverse: bgInverse ?? this.bgInverse,
     textPrimary: textPrimary ?? this.textPrimary,
     textSecondary: textSecondary ?? this.textSecondary,
@@ -121,11 +147,14 @@ class AppColors extends ThemeExtension<AppColors> {
     accentPrimary: accentPrimary ?? this.accentPrimary,
     accentOrange: accentOrange ?? this.accentOrange,
     accentSecondary: accentSecondary ?? this.accentSecondary,
+    accentSecondarySoft: accentSecondarySoft ?? this.accentSecondarySoft,
     accentHighlight: accentHighlight ?? this.accentHighlight,
     accentTertiary: accentTertiary ?? this.accentTertiary,
+    accentTertiarySoft: accentTertiarySoft ?? this.accentTertiarySoft,
     borderDefault: borderDefault ?? this.borderDefault,
     outline: outline ?? this.outline,
     statusDanger: statusDanger ?? this.statusDanger,
+    statusDangerSoft: statusDangerSoft ?? this.statusDangerSoft,
   );
 
   @override
@@ -135,6 +164,7 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       bgBase: mix(bgBase, other.bgBase),
       bgSurface: mix(bgSurface, other.bgSurface),
+      bgMuted: mix(bgMuted, other.bgMuted),
       bgInverse: mix(bgInverse, other.bgInverse),
       textPrimary: mix(textPrimary, other.textPrimary),
       textSecondary: mix(textSecondary, other.textSecondary),
@@ -143,11 +173,14 @@ class AppColors extends ThemeExtension<AppColors> {
       accentPrimary: mix(accentPrimary, other.accentPrimary),
       accentOrange: mix(accentOrange, other.accentOrange),
       accentSecondary: mix(accentSecondary, other.accentSecondary),
+      accentSecondarySoft: mix(accentSecondarySoft, other.accentSecondarySoft),
       accentHighlight: mix(accentHighlight, other.accentHighlight),
       accentTertiary: mix(accentTertiary, other.accentTertiary),
+      accentTertiarySoft: mix(accentTertiarySoft, other.accentTertiarySoft),
       borderDefault: mix(borderDefault, other.borderDefault),
       outline: mix(outline, other.outline),
       statusDanger: mix(statusDanger, other.statusDanger),
+      statusDangerSoft: mix(statusDangerSoft, other.statusDangerSoft),
     );
   }
 }

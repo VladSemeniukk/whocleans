@@ -7,7 +7,8 @@
     "wheel": "The wheel"
   },
   "home": {
-    "title": "Home"
+    "alone": "Cleaning alone is sad. Call your roommates!",
+    "noChores": "Oink! Everyone is here. Chores are coming soon."
   },
   "rating": {
     "title": "Rating"
@@ -21,5 +22,79 @@
   },
   "wheel": {
     "title": "The wheel"
+  },
+  "common": {
+    "next": "Next",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "signOut": "Sign out"
+  },
+  "signIn": {
+    "title": "Oink! Let's get acquainted",
+    "details": "One tap and you are in. No passwords, no SMS.",
+    "google": "Continue with Google"
+  },
+  "profile": {
+    "question": "What's your name, roomie?",
+    "name": "Your name",
+    "nameHint": "Name",
+    "pig": "Pick your pig",
+    "pigNumber": "Pig {}"
+  },
+  "roomChoice": {
+    "title": "Oink! What's the plan?",
+    "details": "A room is everyone you share a home with",
+    "createTag": "I'M THE FIRST",
+    "create": "Create a room",
+    "createDetails": "A dorm, a flat or a family",
+    "joinTag": "I WAS INVITED",
+    "join": "Join a room",
+    "joinDetails": "Enter the code from your roommate"
+  },
+  "createRoom": {
+    "title": "What do we call the room?",
+    "details": "All roommates will see this name.",
+    "nameHint": "Room 214",
+    "create": "Create the room"
+  },
+  "joinRoom": {
+    "title": "Enter the room code",
+    "details": "6 characters: your roommate sees them in “Room”",
+    "code": "Room code",
+    "find": "Find the room",
+    "notFound": "Room not found",
+    "notFoundDetails": "Check the code with your roommate: it may be old, or the room was deleted.",
+    "invites": "You are invited to",
+    "alreadyHere": "are here already, only you are missing",
+    "full": "No space left: the room has 12 roommates",
+    "join": "Enter the room",
+    "notMine": "It's not my room"
+  },
+  "invite": {
+    "title": "{} is ready!",
+    "details": "Now call your roommates: cleaning together is more fun",
+    "shareCode": "Share the code",
+    "later": "Later",
+    "copy": "Copy the code",
+    "copied": "Code copied",
+    "card": "Invite a roommate",
+    "code": "Room code: {}",
+    "share": "Share",
+    "message": "Oink! Join “{room}” in the Who Cleans? app. Room code: {code}"
+  },
+  "welcome": {
+    "title": "Oink! Welcome",
+    "go": "Let's go!"
+  },
+  "room": {
+    "members": "Roommates · {}",
+    "me": "{} (you)",
+    "admin": "Admin",
+    "leave": "Leave the room",
+    "leaveTitle": "Really leave “{}”?",
+    "leaveLast": "You are the last one here, so the room and its code will be gone for good",
+    "leaveReturn": "You can come back with the room code",
+    "leaveAdmin": "The roommate who has been here longest becomes the admin",
+    "stay": "Stay"
   }
 }

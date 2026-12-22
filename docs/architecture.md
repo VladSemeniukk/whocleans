@@ -38,9 +38,17 @@ lib/
 
 Папки шарів створюємо, коли в них є що покласти.
 
-**Між фічами:** фіча не імпортує `data/` чи `presentation/` іншої, лише її `domain/`. Переходи йдуть через `app/router/routes.dart`.
+**Між фічами:** фіча не імпортує `data/` іншої, лише її `domain/`. Винятки: спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`) і `RoomCubit`, бо кімнату показує багато екранів. Переходи йдуть через `app/router/routes.dart`.
 
 **Імена:** entity без суфікса (`Chore`), DTO з суфіксом (`ChoreDto`), use case з суфіксом (`CompleteChoreUseCase`).
+
+## Сесія
+
+`SessionCubit` один на застосунок: стежить за входом і профілем. Екрани входу й кімнати лише змінюють дані, а переходи між ними робить `app/router/session_redirect.dart` за станом сесії:
+
+`SessionSignedOut → SessionNeedsProfile → SessionNeedsRoom → SessionInRoom`
+
+База даних: [database.md](database.md).
 
 ## Помилки
 

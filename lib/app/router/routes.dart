@@ -7,4 +7,19 @@ abstract final class Routes {
 
   /// Opens over the tabs, full screen.
   static const wheel = '/wheel';
+
+  /// The room with its neighbours, over the tabs too.
+  static const room = '/room';
+
+  // Before the tabs; session_redirect.dart picks among them.
+  static const start = '/start';
+  static const signIn = '/sign-in';
+  static const profileSetup = '/profile-setup';
+  static const roomChoice = '/room-choice';
+  static const createRoomPart = 'create';
+  static const joinRoomPart = 'join';
+  static const createRoom = '$roomChoice/$createRoomPart';
+  static const joinRoom = '$roomChoice/$joinRoomPart';
+  static const invite = '/invite';
+  static const welcome = '/welcome';
 }

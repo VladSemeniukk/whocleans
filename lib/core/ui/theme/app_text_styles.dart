@@ -13,12 +13,22 @@ import '../../../gen/fonts.gen.dart';
 /// Manrope is a variable font: its weight comes from
 /// [TextStyle.fontVariations], so use [AppTextWeight.weight] to change it.
 abstract final class AppTextStyles {
+  /// The title of a screen with one thought on it.
+  static const hero = TextStyle(
+    fontFamily: _heading,
+    fontSize: 40,
+    letterSpacing: 0,
+    fontWeight: FontWeight.w900,
+    height: 0.95,
+  );
+
   /// The room name, a big title.
   static const display = TextStyle(
     fontFamily: _heading,
     fontSize: 34,
     letterSpacing: 0,
     fontWeight: FontWeight.w900,
+    height: 1.1,
   );
 
   /// Screen titles.
@@ -27,6 +37,7 @@ abstract final class AppTextStyles {
     fontSize: 26,
     letterSpacing: 0,
     fontWeight: FontWeight.w900,
+    height: 1.1,
   );
 
   /// Section titles.
@@ -35,6 +46,7 @@ abstract final class AppTextStyles {
     fontSize: 22,
     letterSpacing: 0,
     fontWeight: FontWeight.w800,
+    height: 1.1,
   );
 
   /// Buttons.
