@@ -29,8 +29,8 @@ class SignInPage extends StatelessWidget {
             label: LocaleKeys.signIn_google.tr(),
             kind: AppButtonKind.outlined,
             icon: Assets.images.google.image(
-              width: 20,
-              height: 20,
+              width: 24,
+              height: 24,
               excludeFromSemantics: true,
             ),
             busy: state.busy,
