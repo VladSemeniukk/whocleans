@@ -43,7 +43,11 @@ class App extends StatelessWidget {
           // Every screen gets the new texts when the phone language changes.
           builder: (context, child) => BlocProvider.value(
             value: session,
-            child: RebuildOnLanguageChange(child: child!),
+            // For the screens without an AppBar, which sets the same.
+            child: AnnotatedRegion(
+              value: AppTheme.systemOverlay(Theme.of(context).brightness),
+              child: RebuildOnLanguageChange(child: child!),
+            ),
           ),
         ),
       ),
