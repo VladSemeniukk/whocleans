@@ -212,7 +212,10 @@ service cloud.firestore {
             && (chore().assigneeId == null
               || chore().assigneeId in membersAfter()
               || (resource != null
-                && chore().assigneeId == resource.data.assigneeId));
+                && chore().assigneeId == resource.data.assigneeId))
+            // Absent in the chores from before the wheel.
+            && chore().get('byWheel', false) in [true, false]
+            && !(chore().get('byWheel', false) && chore().assigneeId != null);
         }
 
         function changed() {
@@ -234,15 +237,41 @@ service cloud.firestore {
 
         function edits() {
           return changed().hasOnly(['title', 'icon', 'points', 'schedule',
-              'assigneeId', 'dueAt', 'pausedUntil'])
+              'assigneeId', 'byWheel', 'dueAt', 'pausedUntil'])
             && validChore();
+        }
+
+        // The wheel has already decided about this deadline, and who it
+        // picked still lives here.
+        function decided() {
+          let spin = resource.data.get('spin', null);
+          return spin != null
+            && spin.dueAt == resource.data.dueAt
+            && spin.winner in membersAfter();
+        }
+
+        // Once for each deadline: nobody spins again until they like it.
+        function spins() {
+          let spin = chore().spin;
+          return changed().hasOnly(['spin'])
+            && resource.data.dueAt != null
+            && !decided()
+            && spin.keys().hasOnly(['dueAt', 'among', 'winner', 'by', 'at'])
+            && spin.dueAt == resource.data.dueAt
+            && spin.among is list
+            && spin.among.size() >= 2
+            && spin.among.size() == spin.among.toSet().size()
+            && membersAfter().keys().hasAll(spin.among)
+            && spin.winner in spin.among
+            && spin.by == request.auth.uid
+            && spin.at == request.time;
         }
 
         allow read: if reads();
         allow create: if signedIn()
           && request.auth.uid in membersAfter()
           && chore().keys().hasOnly(['title', 'icon', 'points', 'schedule',
-            'assigneeId', 'dueAt', 'pausedUntil', 'queue', 'offset',
+            'assigneeId', 'byWheel', 'dueAt', 'pausedUntil', 'queue', 'offset',
             'lastDone', 'createdBy', 'createdAt'])
           && validChore()
           && chore().queue == []
@@ -251,7 +280,7 @@ service cloud.firestore {
           && chore().lastDone == null
           && chore().createdBy == request.auth.uid
           && chore().createdAt == request.time;
-        allow update: if livesHere() && (completes() || edits());
+        allow update: if livesHere() && (completes() || edits() || spins());
         allow delete: if livesHere();
       }
 

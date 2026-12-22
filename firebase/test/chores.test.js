@@ -125,6 +125,79 @@ test('a neighbour adds, changes and deletes any chore', async () => {
   await assertSucceeds(deleteDoc(chorePath(d)));
 });
 
+const spinOf = (uid, changes = {}) => ({
+  spin: {dueAt: due, among: ['vlad', 'nazar'], winner: 'nazar', by: uid, at: serverTimestamp(), ...changes},
+});
+
+test('the wheel decides once for each deadline', async () => {
+  const d = db('vlad');
+  await assertSucceeds(updateDoc(chorePath(d), spinOf('vlad')));
+  await assertFails(updateDoc(chorePath(d), spinOf('vlad', {winner: 'vlad'})));
+  await assertFails(updateDoc(chorePath(db('nazar')), spinOf('nazar')));
+  // Whoever does it, the points and the queue go on as without the wheel.
+  await assertSucceeds(complete('nazar'));
+  await assertFails(updateDoc(chorePath(d), spinOf('vlad')));
+  await assertSucceeds(updateDoc(chorePath(d), spinOf('vlad', {dueAt: later})));
+});
+
+test('two spins at the same moment leave one result', async () => {
+  const spin = (uid, winner) => {
+    const d = db(uid);
+    const once = () => runTransaction(d, async (tx) => {
+      const {spin} = (await tx.get(chorePath(d))).data();
+      if (spin) return spin.winner;
+      tx.update(chorePath(d), spinOf(uid, {winner}));
+      return winner;
+    });
+    // The rules see the faster spin before the transaction does, and refuse
+    // instead of starting it over. The app tries once more too.
+    return once().catch((error) => {
+      assert.equal(error.code, 'permission-denied');
+      return once();
+    });
+  };
+  const winners = await Promise.all([spin('vlad', 'nazar'), spin('nazar', 'vlad')]);
+  assert.equal(winners[0], winners[1]);
+  assert.equal((await getDoc(chorePath(db('vlad')))).data().spin.winner, winners[0]);
+});
+
+test('spins again when the winner has left', async () => {
+  await env.withSecurityRulesDisabled((context) =>
+    updateDoc(chorePath(context.firestore()), spinOf('vlad', {winner: 'oleh'})));
+  await assertSucceeds(updateDoc(chorePath(db('nazar')), spinOf('nazar')));
+});
+
+test('refuses a wrong spin', async () => {
+  const d = db('vlad');
+  for (const changes of [
+    {winner: 'oleh'},
+    {among: ['vlad', 'nazar', 'oleh'], winner: 'oleh'},
+    {among: ['nazar']},
+    {among: ['nazar', 'nazar']},
+    {among: ['vlad', 'nazar'], winner: null},
+    {by: 'nazar'},
+    {dueAt: later},
+    {at: Timestamp.fromMillis(0)},
+    {extra: 1},
+  ]) {
+    await assertFails(updateDoc(chorePath(d), spinOf('vlad', changes)));
+  }
+  await assertFails(updateDoc(chorePath(d), {...spinOf('vlad'), points: 5}));
+  await assertFails(updateDoc(chorePath(db('oleh')), spinOf('oleh')));
+  await assertFails(setDoc(chorePath(d, 'c2'), newChore('vlad', spinOf('vlad'))));
+  await updateDoc(chorePath(d), {schedule: {type: 'asNeeded', within: 'day'}, dueAt: null});
+  await assertFails(updateDoc(chorePath(d), spinOf('vlad', {dueAt: null})));
+});
+
+test('a chore is for the wheel or for one person, not both', async () => {
+  const d = db('vlad');
+  await assertSucceeds(setDoc(chorePath(d, 'c2'), newChore('vlad', {byWheel: true})));
+  await assertSucceeds(updateDoc(chorePath(d), {byWheel: true}));
+  await assertFails(updateDoc(chorePath(d), {assigneeId: 'nazar'}));
+  await assertSucceeds(updateDoc(chorePath(d), {assigneeId: 'nazar', byWheel: false}));
+  await assertFails(updateDoc(chorePath(d), {byWheel: 'yes'}));
+});
+
 test('a stranger touches nothing', async () => {
   const d = db('oleh');
   await assertFails(setDoc(chorePath(d, 'c2'), newChore('oleh')));
