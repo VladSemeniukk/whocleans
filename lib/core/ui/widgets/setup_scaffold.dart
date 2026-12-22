@@ -5,6 +5,7 @@ import '../failure_text.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/bottom_gap.dart';
 import 'round_back_button.dart';
 
 /// A screen before the room: what it is about, and the buttons at the
@@ -35,10 +36,11 @@ class SetupScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final gap = bottomGap(context);
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
-        minimum: const EdgeInsets.only(bottom: AppSpacing.s16),
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -80,8 +82,11 @@ class SetupScaffold extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.screen,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                0,
+                AppSpacing.screen,
+                gap,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

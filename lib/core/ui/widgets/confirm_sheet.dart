@@ -4,6 +4,7 @@ import '../../../gen/assets.gen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/bottom_gap.dart';
 import 'app_button.dart';
 
 /// Asks before an action that is hard to undo. `false` when the sheet is
@@ -59,68 +60,64 @@ class ConfirmSheet extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(top: 2.5),
         decoration: BoxDecoration(color: c.bgSurface, borderRadius: corners),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.only(bottom: AppSpacing.s24),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screen,
-              AppSpacing.s12,
-              AppSpacing.screen,
-              0,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: AppSpacing.s12,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: c.borderDefault,
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                  ),
-                ),
-                Assets.images.pigs.surprised.svg(
-                  height: 110,
-                  excludeFromSemantics: true,
-                ),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.title,
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: AppSpacing.s12,
-                  ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.s12,
+            AppSpacing.screen,
+            bottomGap(context),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s12,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
                   decoration: BoxDecoration(
-                    color: c.statusDangerSoft,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Column(
-                    spacing: AppSpacing.s8,
-                    children: [
-                      for (final text in consequences) _Consequence(text),
-                    ],
+                    color: c.borderDefault,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                   ),
                 ),
-                AppButton(
-                  label: confirm,
-                  kind: AppButtonKind.danger,
-                  onTap: () => Navigator.of(context).pop(true),
+              ),
+              Assets.images.pigs.surprised.svg(
+                height: 110,
+                excludeFromSemantics: true,
+              ),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.title,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: AppSpacing.s12,
                 ),
-                AppButton(
-                  label: cancel,
-                  kind: AppButtonKind.outlined,
-                  onTap: () => Navigator.of(context).pop(false),
+                decoration: BoxDecoration(
+                  color: c.statusDangerSoft,
+                  borderRadius: BorderRadius.circular(18),
                 ),
-              ],
-            ),
+                child: Column(
+                  spacing: AppSpacing.s8,
+                  children: [
+                    for (final text in consequences) _Consequence(text),
+                  ],
+                ),
+              ),
+              AppButton(
+                label: confirm,
+                kind: AppButtonKind.danger,
+                onTap: () => Navigator.of(context).pop(true),
+              ),
+              AppButton(
+                label: cancel,
+                kind: AppButtonKind.outlined,
+                onTap: () => Navigator.of(context).pop(false),
+              ),
+            ],
           ),
         ),
       ),
