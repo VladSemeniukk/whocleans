@@ -41,7 +41,7 @@ In Ukrainian the app is called **«Хто миє?»**, "Who's washing up?".
 - [x] Style and navigation from the design
 - [x] Rooms and joining by code
 - [x] Chores, turns and points
-- [ ] The wheel
+- [x] The wheel
 - [ ] App Store and Google Play
 
 Later: photo proof, swaps, streaks, and a wardrobe for the pig.

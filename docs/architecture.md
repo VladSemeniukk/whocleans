@@ -40,8 +40,8 @@ lib/
 
 **Між фічами:** фіча не імпортує `data/` іншої, лише її `domain/`. Винятки:
 
-- спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`, `TurnCard`, `PointsText`);
-- `RoomCubit`, `ChoresCubit` і `ChoreActionCubit`: кімнату і справи показують головна, рейтинг і вкладка справ;
+- спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`, `TurnCard`, `PointsText`, `BoardBuilder`, `WheelLockedCard`);
+- `RoomCubit`, `ChoresCubit` і `ChoreActionCubit`: кімнату і справи показують головна, рейтинг, вкладка справ і колесо;
 - `NewChorePage`: ту саму форму відкриває створення кімнати;
 - `RoomRepositoryImpl` бере `ChoreDto` і `WeekDto` з `chores/data`: кімната створюється і зникає разом зі справами, однією транзакцією.
 
