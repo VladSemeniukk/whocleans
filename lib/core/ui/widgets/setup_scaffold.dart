@@ -32,13 +32,21 @@ class SetupScaffold extends StatelessWidget {
   /// Puts [children] in the middle of the free height.
   final bool centered;
 
+  /// Under the last button. The home indicator area of an iPhone (34) is
+  /// gap enough; an Android gesture line or the buttons need 16 above them.
+  static double bottomGap(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return ios && inset > AppSpacing.s16 ? inset : inset + AppSpacing.s16;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
-        minimum: const EdgeInsets.only(bottom: AppSpacing.s16),
+        minimum: EdgeInsets.only(bottom: bottomGap(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
