@@ -2,7 +2,7 @@
 
 Flutter-застосунок (iOS і Android) для сусідів, які ділять хатні справи. Бекенд: Firebase, проєкт `whocleans-dd306`. Дизайн: [Figma, сторінка «v2 · BitePal-вайб»](https://www.figma.com/design/0SrZy7ufNIvFiMmi2jLkoC?node-id=22-44).
 
-Архітектура: [docs/architecture.md](docs/architecture.md).
+Архітектура: [docs/architecture.md](docs/architecture.md). База даних: [docs/database.md](docs/database.md).
 
 ## Команди
 
@@ -18,6 +18,10 @@ flutter run
 
 # After cloning, and after adding a Firebase plugin
 flutterfire configure --project=whocleans-dd306 --platforms=android,ios --android-package-name=dev.vladsemeniuk.whocleans --ios-bundle-id=dev.vladsemeniuk.whocleans --yes
+
+# Firestore rules, on the local emulator (npm ci once); deploy after they pass
+cd firebase && npm test
+firebase deploy --only firestore:rules --project whocleans-dd306
 
 # Our lint plugin, checked separately from the app
 cd tools/whocleans_lints && dart analyze && dart test

@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// The structure is described in docs/database.md. Tests: firebase/test.
+//
+// A room id is random, and only the code document gives it out. So knowing
+// the id means having the code: that is why any signed-in user may `get` a
+// room, but nobody may list rooms or codes.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function roomPath(id) {
+      return /databases/$(database)/documents/rooms/$(id);
+    }
+
+    function codePath(code) {
+      return /databases/$(database)/documents/roomCodes/$(code);
+    }
+
+    function isText(value, max) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= max
+        && value.trim() == value;
+    }
+
+    // The room of the current user once the whole write is done.
+    function myRoomAfter() {
+      return getAfter(userPath(request.auth.uid)).data.roomId;
+    }
+
+    match /users/{uid} {
+      function isMe() {
+        return signedIn() && request.auth.uid == uid;
+      }
+
+      function validProfile() {
+        let user = request.resource.data;
+        return user.keys().hasOnly(['name', 'pig', 'roomId'])
+          && user.keys().hasAll(['name', 'pig', 'roomId'])
+          && isText(user.name, 20)
+          && user.pig in ['plain', 'bandana', 'cleaner', 'sleepy'];
+      }
+
+      // The room must have the user in it, in the same write.
+      function entersRoom() {
+        return resource.data.roomId == null
+          && request.resource.data.roomId is string
+          && uid in getAfter(roomPath(request.resource.data.roomId)).data.members;
+      }
+
+      function leavesRoom() {
+        let roomId = resource.data.roomId;
+        return roomId != null
+          && request.resource.data.roomId == null
+          && (!existsAfter(roomPath(roomId))
+            || !(uid in getAfter(roomPath(roomId)).data.members));
+      }
+
+      function keepsRoom() {
+        return request.resource.data.roomId == resource.data.roomId;
+      }
+
+      // In a room the name and the pig are also in the room document, so
+      // they change only outside of one until there is a profile screen.
+      function keepsNameAndPig() {
+        return request.resource.data.name == resource.data.name
+          && request.resource.data.pig == resource.data.pig;
+      }
+
+      allow get: if isMe();
+      allow create: if isMe() && validProfile()
+        && request.resource.data.roomId == null;
+      allow update: if isMe() && validProfile() && (
+        (keepsRoom() && (resource.data.roomId == null || keepsNameAndPig()))
+        || (keepsNameAndPig() && (entersRoom() || leavesRoom())));
+    }
+
+    match /rooms/{roomId} {
+      function before() {
+        return resource.data;
+      }
+
+      function after() {
+        return request.resource.data;
+      }
+
+      // My entry repeats my profile and carries the server time.
+      function validMe() {
+        let me = after().members[request.auth.uid];
+        let profile = getAfter(userPath(request.auth.uid)).data;
+        return me.keys().hasOnly(['name', 'pig', 'joinedAt'])
+          && me.keys().hasAll(['name', 'pig', 'joinedAt'])
+          && me.name == profile.name
+          && me.pig == profile.pig
+          && me.joinedAt == request.time;
+      }
+
+      function changes() {
+        return after().diff(before()).affectedKeys();
+      }
+
+      function memberChanges() {
+        return after().members.diff(before().members);
+      }
+
+      function joins() {
+        return changes().hasOnly(['members'])
+          && memberChanges().affectedKeys().hasOnly([request.auth.uid])
+          && memberChanges().addedKeys().hasOnly([request.auth.uid])
+          && memberChanges().addedKeys().size() == 1
+          && after().members.size() <= 12
+          && validMe()
+          && myRoomAfter() == roomId;
+      }
+
+      // The owner hands the room over to somebody who stays.
+      function leaves() {
+        return changes().hasOnly(['members', 'ownerId'])
+          && memberChanges().affectedKeys().hasOnly([request.auth.uid])
+          && memberChanges().removedKeys().hasOnly([request.auth.uid])
+          && memberChanges().removedKeys().size() == 1
+          && after().ownerId in after().members
+          && (after().ownerId == before().ownerId
+            || before().ownerId == request.auth.uid)
+          && myRoomAfter() == null;
+      }
+
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && after().keys().hasOnly(['name', 'code', 'ownerId', 'members', 'createdAt'])
+        && after().keys().hasAll(['name', 'code', 'ownerId', 'members', 'createdAt'])
+        && isText(after().name, 30)
+        && after().ownerId == request.auth.uid
+        && after().members.keys().hasOnly([request.auth.uid])
+        && after().createdAt == request.time
+        && validMe()
+        && myRoomAfter() == roomId
+        && !exists(codePath(after().code))
+        && getAfter(codePath(after().code)).data.roomId == roomId;
+      allow update: if signedIn() && (joins() || leaves());
+      // The last one out: the room and its code go together.
+      allow delete: if signedIn()
+        && before().members.keys().hasOnly([request.auth.uid])
+        && myRoomAfter() == null
+        && !existsAfter(codePath(before().code));
+    }
+
+    match /roomCodes/{code} {
+      allow get: if signedIn();
+      // 6 letters and digits without the look-alikes 0/O, 1/I/L.
+      allow create: if signedIn()
+        && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['roomId'])
+        && !exists(roomPath(request.resource.data.roomId))
+        && getAfter(roomPath(request.resource.data.roomId)).data.code == code;
+      allow delete: if signedIn()
+        && request.auth.uid in get(roomPath(resource.data.roomId)).data.members
+        && !existsAfter(roomPath(resource.data.roomId));
+    }
+  }
+}

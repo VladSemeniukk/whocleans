@@ -11,17 +11,33 @@ import '../result/result.dart';
 Future<Result<T>> firebaseCall<T>(Future<T> Function() request) async {
   try {
     return Ok(await request());
-  } on FirebaseException catch (e, stackTrace) {
-    final failure = _failureFor(e.code);
-    if (failure is UnexpectedFailure) _log(e, stackTrace);
-    return Err(failure);
-  } on TimeoutException {
-    return Err(const NetworkFailure());
   } catch (e, stackTrace) {
-    // E.g. a document that could not be parsed.
-    _log(e, stackTrace);
-    return Err(const UnexpectedFailure());
+    return Err(_failureOf(e, stackTrace));
   }
+}
+
+/// The same for a live query: an error comes as an [Err] event.
+Stream<Result<T>> firebaseStream<T>(Stream<T> source) => source
+    .map<Result<T>>(Ok.new)
+    .transform(
+      StreamTransformer.fromHandlers(
+        handleError: (e, stackTrace, sink) =>
+            sink.add(Err(_failureOf(e, stackTrace))),
+      ),
+    );
+
+/// Without a network a transaction would try for 30 seconds.
+const transactionTimeout = Duration(seconds: 15);
+
+Failure _failureOf(Object error, StackTrace stackTrace) {
+  final failure = switch (error) {
+    FirebaseException(:final code) => _failureFor(code),
+    TimeoutException() => const NetworkFailure(),
+    // E.g. a document that could not be parsed.
+    _ => const UnexpectedFailure(),
+  };
+  if (failure is UnexpectedFailure) _log(error, stackTrace);
+  return failure;
 }
 
 /// Codes of Firestore, plus `network-request-failed` of Firebase Auth.

@@ -1,0 +1,18 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+/// Lets go_router run its redirect on every event of a stream.
+class StreamListenable extends ChangeNotifier {
+  StreamListenable(Stream<Object?> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<Object?> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}
