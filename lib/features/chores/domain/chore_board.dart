@@ -1,0 +1,158 @@
+import '../../room/domain/entities/room.dart';
+import 'entities/chore.dart';
+import 'entities/done_chore.dart';
+import 'entities/schedule.dart';
+
+/// One time a chore is to be done, and by whom.
+class Turn {
+  const Turn({required this.chore, required this.due, required this.member});
+
+  final Chore chore;
+
+  /// Local.
+  final DateTime due;
+  final Member member;
+}
+
+/// The chores of a room as they are at [now]: what the home screen and the
+/// chores tab show.
+class ChoreBoard {
+  ChoreBoard({
+    required this.members,
+    required this.myId,
+    required this.chores,
+    required this.done,
+    required this.now,
+  }) : assert(members.isNotEmpty);
+
+  /// In the order they came.
+  final List<Member> members;
+  final String myId;
+  final List<Chore> chores;
+
+  /// Done this week.
+  final List<DoneChore> done;
+
+  /// Local.
+  final DateTime now;
+
+  late final _ids = [for (final member in members) member.id];
+  late final _byId = {for (final member in members) member.id: member};
+
+  Member? member(String id) => _byId[id];
+
+  Member turnOf(Chore chore) => _byId[chore.turn(_ids)]!;
+
+  List<Member> orderOf(Chore chore) => [
+    for (final id in chore.order(_ids)) _byId[id]!,
+  ];
+
+  /// To do today or since earlier, the soonest first.
+  late final List<Turn> today = [
+    for (final chore in chores)
+      if (chore.dueAt?.toLocal() case final due?)
+        if (due.isBefore(_day(1)) || chore.schedule is AsNeeded)
+          Turn(chore: chore, due: due, member: turnOf(chore)),
+  ]..sort(_byDue);
+
+  late final List<Turn> overdue = [
+    for (final turn in today)
+      if (isOverdue(turn)) turn,
+  ];
+
+  late final List<Turn> mine = [
+    for (final turn in today)
+      if (!isOverdue(turn) && turn.member.id == myId) turn,
+  ];
+
+  late final List<Turn> neighbours = [
+    for (final turn in today)
+      if (!isOverdue(turn) && turn.member.id != myId) turn,
+  ];
+
+  /// The latest first.
+  late final List<DoneChore> doneToday = [
+    for (final entry in done)
+      if (!entry.at.toLocal().isBefore(_day(0))) entry,
+  ]..sort((a, b) => b.at.compareTo(a.at));
+
+  bool isOverdue(Turn turn) => turn.due.isBefore(now);
+
+  /// The turns of the day [days] after today, if everyone does their own in
+  /// time. A chore «as needed» cannot be foreseen.
+  List<Turn> ahead(int days) => _ahead[days] ?? const [];
+
+  /// 0 is today.
+  DateTime day(int days) => _day(days);
+
+  /// Who does the most on each day of this week, from Monday: by the points
+  /// they got on the past days, and by whose turn it is from today on. `null`
+  /// for a day without chores.
+  late final List<Member?> onDuty = [
+    for (var i = 0; i < DateTime.daysPerWeek; i++)
+      _busiest(i - (now.weekday - DateTime.monday)),
+  ];
+
+  Member? _busiest(int days) {
+    final points = <String, int>{};
+    void add(String id, int value) {
+      if (_byId.containsKey(id)) points[id] = (points[id] ?? 0) + value;
+    }
+
+    if (days <= 0) {
+      for (final entry in done) {
+        final at = entry.at.toLocal();
+        if (!at.isBefore(_day(days)) && at.isBefore(_day(days + 1))) {
+          add(entry.by, entry.points);
+        }
+      }
+    }
+    if (days >= 0) {
+      for (final turn in days == 0 ? today : ahead(days)) {
+        add(turn.member.id, turn.chore.points);
+      }
+    }
+    if (points.isEmpty) return null;
+    return _byId[points.entries
+        .reduce((a, b) => b.value > a.value ? b : a)
+        .key];
+  }
+
+  /// A week ahead, by the number of days from today.
+  late final Map<int, List<Turn>> _ahead = () {
+    final days = <int, List<Turn>>{};
+    for (final chore in chores) {
+      final schedule = chore.schedule;
+      DateTime? due = chore.dueAt?.toLocal();
+      if (schedule is! TimedSchedule) continue;
+      for (var time = 0; due != null && due.isBefore(_day(8)); time++) {
+        final day = _daysFromToday(due);
+        if (day > 0) {
+          (days[day] ??= []).add(
+            Turn(
+              chore: chore,
+              due: due,
+              member: _byId[chore.turn(_ids, time)]!,
+            ),
+          );
+        }
+        due = schedule.next(due: due, doneAt: day < 0 ? now : due);
+      }
+    }
+    for (final turns in days.values) {
+      turns.sort(_byDue);
+    }
+    return days;
+  }();
+
+  DateTime _day(int days) => DateTime(now.year, now.month, now.day + days);
+
+  /// Counted in UTC, where every day is 24 hours long.
+  int _daysFromToday(DateTime day) => DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+
+  static int _byDue(Turn a, Turn b) => a.due.compareTo(b.due);
+}
