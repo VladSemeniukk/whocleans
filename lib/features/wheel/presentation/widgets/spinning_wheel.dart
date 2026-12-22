@@ -142,8 +142,12 @@ class _SpinningWheelState extends State<SpinningWheel>
     return [
       Positioned(
         left: 183 * unit,
-        top: 202 * unit,
-        child: ThemedSvg(Assets.icons.wheel.swipe, size: 175 * unit),
+        top: 207 * unit,
+        child: ThemedSvg(
+          Assets.icons.wheel.swipe,
+          size: 175 * unit,
+          height: 165 * unit,
+        ),
       ),
       Positioned(
         left: 305.6 * unit,

@@ -134,7 +134,11 @@ class WheelDisc extends StatelessWidget {
           ThemedSvg(Assets.icons.wheel.hub, size: 56 * unit),
           Positioned(
             top: -18.5 * unit,
-            child: ThemedSvg(Assets.icons.wheel.pointer, size: 50 * unit),
+            child: ThemedSvg(
+              Assets.icons.wheel.pointer,
+              size: 31 * unit,
+              height: 50 * unit,
+            ),
           ),
         ],
       ),

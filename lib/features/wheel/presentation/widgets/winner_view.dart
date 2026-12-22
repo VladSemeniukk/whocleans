@@ -145,10 +145,14 @@ class WinnerView extends StatelessWidget {
               child: PigAvatar(winner.pig, size: 184),
             ),
             Positioned(
-              top: 28,
+              top: 30,
               child: Transform.rotate(
                 angle: 8 * pi / 180,
-                child: ThemedSvg(Assets.icons.wheel.crown, size: 85),
+                child: ThemedSvg(
+                  Assets.icons.wheel.crown,
+                  size: 85,
+                  height: 45,
+                ),
               ),
             ),
             for (final (x, y, angle, color) in [
