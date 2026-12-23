@@ -27,6 +27,9 @@ class WheelDisc extends StatelessWidget {
   /// Of the rim, 326 in Figma.
   final double size;
 
+  /// Around the rim. One is under the pointer at the angle 0.
+  static const pegs = 24;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -159,8 +162,6 @@ class _DiscPainter extends CustomPainter {
   final Color peg;
   final Color line;
 
-  static const _pegs = 24;
-
   @override
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 326;
@@ -181,8 +182,10 @@ class _DiscPainter extends CustomPainter {
         ..drawArc(disc, start, sweep, true, Paint()..color = color)
         ..drawArc(disc, start, sweep, true, stroke(rim, 6));
     }
-    for (var i = 0; i < _pegs; i++) {
-      final at = center + Offset.fromDirection(i * 2 * pi / _pegs, 156 * unit);
+    for (var i = 0; i < WheelDisc.pegs; i++) {
+      final at =
+          center +
+          Offset.fromDirection(i * 2 * pi / WheelDisc.pegs, 156 * unit);
       canvas
         ..drawCircle(at, 4.5 * unit, Paint()..color = peg)
         ..drawCircle(at, 5 * unit, stroke(line.withValues(alpha: 0.25), 1));

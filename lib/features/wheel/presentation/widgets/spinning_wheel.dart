@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/theme/app_colors.dart';
+import '../../../../core/ui/tick_sound.dart';
 import '../../../../core/ui/widgets/themed_svg.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../room/domain/entities/room.dart';
@@ -52,7 +54,13 @@ class SpinningWheel extends StatefulWidget {
 
 class _SpinningWheelState extends State<SpinningWheel>
     with TickerProviderStateMixin {
-  late final _angle = AnimationController.unbounded(vsync: this);
+  late final _angle = AnimationController.unbounded(vsync: this)
+    ..addListener(_click);
+
+  static const _sound = TickSound();
+  int _peg = 0;
+  Duration _clickedAt = Duration.zero;
+  double _clickedAngle = 0;
 
   /// One swipe of the hoof in the lesson.
   late final _demo = AnimationController(
@@ -68,12 +76,13 @@ class _SpinningWheelState extends State<SpinningWheel>
   static const _tapSpeed = 12.0;
   static const _minSwipe = 1.5;
 
-  /// How fast [Curves.easeOutCubic] starts, against the average.
-  static const _slope = 2.84;
+  /// How fast [_SlowDown] starts, against the average.
+  static const _slope = 3.0;
 
   @override
   void initState() {
     super.initState();
+    _sound.open();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _teach();
     });
@@ -81,9 +90,27 @@ class _SpinningWheelState extends State<SpinningWheel>
 
   @override
   void dispose() {
+    _sound.close();
     _demo.dispose();
     _angle.dispose();
     super.dispose();
+  }
+
+  /// A peg hits the pointer. Fast pegs make one even rattle, slow ones click
+  /// one by one and more quietly. The lesson is silent.
+  void _click() {
+    final peg = (_angle.value * WheelDisc.pegs / (2 * pi)).floor();
+    if (peg == _peg) return;
+    _peg = peg;
+    if (_demo.isAnimating) return;
+    final now = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final passed = (now - _clickedAt).inMicroseconds.abs();
+    if (passed < 28000) return;
+    // Radians a second since the last click, under a finger too.
+    final speed = (_angle.value - _clickedAngle).abs() * 1e6 / passed;
+    _clickedAt = now;
+    _clickedAngle = _angle.value;
+    _sound.tick(0.15 + 0.85 * min(1, speed / 10));
   }
 
   void _teach() {
@@ -180,7 +207,7 @@ class _SpinningWheelState extends State<SpinningWheel>
           .animateTo(
             to,
             duration: Duration(milliseconds: (seconds * 1000).round()),
-            curve: Curves.easeOutCubic,
+            curve: const _SlowDown(),
           )
           .orCancel
           .catchError((Object _) {}, test: (e) => e is TickerCanceled);
@@ -305,4 +332,13 @@ abstract final class SwipeLesson {
     final part = 1 - _part(t, _released, _stopped);
     return _pull(t) + onward * (1 - part * part * part);
   }
+}
+
+/// [Curves.easeOutCubic], but exact: that one is off by up to 0.001, which on
+/// a long way makes the wheel and its clicks shake.
+class _SlowDown extends Curve {
+  const _SlowDown();
+
+  @override
+  double transformInternal(double t) => 1 - pow(1 - t, 3).toDouble();
 }
