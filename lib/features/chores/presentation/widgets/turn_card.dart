@@ -111,7 +111,11 @@ class TurnCard extends StatelessWidget {
                     LocaleKeys.fair_without.tr(args: [ChoreText.names(out)]),
                 ],
                 due,
-                if (turn.chore.isUnpaid) LocaleKeys.fair_pending.tr(),
+                if (turn.chore.isUnpaid)
+                  (turn.chore.offer == null
+                          ? LocaleKeys.fair_noPoints
+                          : LocaleKeys.fair_pending)
+                      .tr(),
               ].join(' · '),
         look: late ? ChoreCardLook.late : ChoreCardLook.plain,
         leading: TurnAvatar(turn),
