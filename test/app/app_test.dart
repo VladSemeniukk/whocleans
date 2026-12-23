@@ -187,14 +187,12 @@ void main() {
   });
 
   testWidgets('an invited user joins by the code, then leaves', (tester) async {
-    await _start(
-      tester,
-      FakeBackend(
-        user: const AuthUser(id: 'vlad'),
-        profile: const Profile(id: 'vlad', name: 'Влад', pig: Pig.plain),
-        room: _room([_nazar]),
-      ),
+    final backend = FakeBackend(
+      user: const AuthUser(id: 'vlad'),
+      profile: const Profile(id: 'vlad', name: 'Влад', pig: Pig.plain),
+      room: _room([_nazar]),
     );
+    await _start(tester, backend);
 
     await _tap(tester, find.text('Приєднатися'));
     await tester.enterText(find.byType(TextField), 'zzz-zzz');
@@ -224,6 +222,13 @@ void main() {
       ),
     );
     expect(find.text('Хрю! Що робимо?'), findsOneWidget);
+
+    await _tap(tester, find.text('Вийти з акаунта'));
+    await _tap(tester, find.text('Лишитися'));
+    expect(backend.user, isNotNull);
+    await _tap(tester, find.text('Вийти з акаунта'));
+    await _tap(tester, find.text('Вийти'));
+    expect(backend.user, isNull);
   });
 
   testWidgets('the wheel: leaves one out, spins, and the chore is theirs', (

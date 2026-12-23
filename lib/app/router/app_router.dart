@@ -35,6 +35,7 @@ import '../../features/room/presentation/room_cubit.dart';
 import '../../features/session/presentation/session_cubit.dart';
 import '../../features/session/presentation/session_state.dart';
 import '../../features/session/presentation/start_page.dart';
+import '../../features/session/presentation/widgets/sign_out_sheet.dart';
 import '../../features/wheel/presentation/wheel_cubit.dart';
 import '../../features/wheel/presentation/wheel_page.dart';
 import '../di.dart';
@@ -47,6 +48,10 @@ import 'stream_listenable.dart';
 GoRouter createRouter(SessionCubit session) {
   final onboarding = sl<Onboarding>();
   void signOut() => unawaited(session.signOut());
+  Future<void> confirmSignOut(BuildContext context) async {
+    if (await showSignOutSheet(context)) signOut();
+  }
+
   void showDone(BuildContext context, int points) =>
       unawaited(context.push(Routes.choreDone, extra: points));
 
@@ -108,7 +113,7 @@ GoRouter createRouter(SessionCubit session) {
         builder: (context, _) => RoomChoicePage(
           onCreate: () => context.go(Routes.createRoom),
           onJoin: () => context.go(Routes.joinRoom),
-          onSignOut: signOut,
+          onSignOut: () => unawaited(confirmSignOut(context)),
         ),
         routes: [
           GoRoute(
@@ -205,10 +210,13 @@ GoRouter createRouter(SessionCubit session) {
       ),
       GoRoute(
         path: Routes.room,
-        builder: (_, _) => _InRoom(
+        builder: (context, _) => _InRoom(
           builder: (me) => BlocProvider(
             create: (_) => sl<LeaveRoomCubit>(),
-            child: RoomPage(myId: me.id, onSignOut: signOut),
+            child: RoomPage(
+              myId: me.id,
+              onSignOut: () => unawaited(confirmSignOut(context)),
+            ),
           ),
         ),
       ),

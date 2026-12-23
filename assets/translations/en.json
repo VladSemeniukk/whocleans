@@ -382,5 +382,12 @@
     "fair": "There. Fair, and no arguing!",
     "want": "I want this with my roommates",
     "again": "Spin again"
+  },
+  "signOut": {
+    "title": "Sign out for sure?",
+    "kept": "Your profile, room, chores and points stay",
+    "back": "To come back, sign in with the same Google account",
+    "confirm": "Sign out",
+    "stay": "Stay"
   }
 }
