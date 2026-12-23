@@ -25,6 +25,7 @@ import '../../chores/presentation/widgets/board_builder.dart';
 import '../../room/domain/entities/room.dart';
 import '../../room/presentation/widgets/invite_card.dart';
 import 'wheel_cubit.dart';
+import 'widgets/circle_reveal.dart';
 import 'widgets/spinning_wheel.dart';
 import 'widgets/wheel_locked_card.dart';
 import 'widgets/wheel_setup_sheet.dart';
@@ -53,10 +54,46 @@ class WheelPage extends StatefulWidget {
 /// Not around the wheel: a finger may start next to it.
 const _side = EdgeInsets.symmetric(horizontal: AppSpacing.screen);
 
-class _WheelPageState extends State<WheelPage> {
+class _WheelPageState extends State<WheelPage>
+    with SingleTickerProviderStateMixin {
   /// On the wheel now.
   Chore? _shown;
   bool _stopped = false;
+
+  /// The winner comes out of the middle of the wheel.
+  late final _reveal =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1300),
+      )..addStatusListener((status) {
+        // The wheel is out of sight now.
+        if (status.isCompleted) setState(() {});
+      });
+  late final _circle = _reveal.drive(
+    CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeInOutCubic)),
+  );
+  final _wheelKey = GlobalKey();
+  Offset _middle = Offset.zero;
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  void _onStopped() {
+    final wheel = _wheelKey.currentContext!.findRenderObject()! as RenderBox;
+    _middle = wheel.localToGlobal(
+      wheel.size.center(Offset.zero),
+      ancestor: context.findRenderObject(),
+    );
+    setState(() => _stopped = true);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _reveal.value = 1;
+    } else {
+      unawaited(_reveal.forward());
+    }
+  }
 
   /// A neighbour may be faster.
   void _onChores(BuildContext context, ChoresState state) {
@@ -136,19 +173,12 @@ class _WheelPageState extends State<WheelPage> {
           ]
         : [for (final id in spin.among) ?board.member(id)];
     final winner = board.member(spin?.winner ?? '');
-    if (_stopped && chore != null && winner != null) {
-      return WinnerView(
-        winner: winner,
-        chore: chore,
-        mine: winner.id == widget.myId,
-        onClose: widget.onClose,
-      );
-    }
+    final won = _stopped && chore != null && winner != null;
     // Neighbours who were left out may be all who stayed in the room.
     final among = players.length > 1 ? players : board.members;
     final alone = board.members.length == 1;
 
-    return CustomPaint(
+    final wheel = CustomPaint(
       // Calm when there is nothing to spin, like the other empty screens.
       painter: !alone && chore == null
           ? null
@@ -186,6 +216,31 @@ class _WheelPageState extends State<WheelPage> {
           ),
         ),
       ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!won || !_reveal.isCompleted)
+          ExcludeSemantics(
+            key: const ValueKey('wheel'),
+            excluding: won,
+            child: IgnorePointer(ignoring: won, child: wheel),
+          ),
+        if (won)
+          CircleReveal(
+            key: const ValueKey('winner'),
+            animation: _circle,
+            center: _middle,
+            edge: context.colors.outline,
+            child: WinnerView(
+              winner: winner,
+              chore: chore,
+              mine: winner.id == widget.myId,
+              appear: _reveal,
+              onClose: widget.onClose,
+            ),
+          ),
+      ],
     );
   }
 
@@ -242,6 +297,7 @@ class _WheelPageState extends State<WheelPage> {
               padding: const EdgeInsets.only(top: 32, bottom: AppSpacing.s12),
               child: LayoutBuilder(
                 builder: (context, box) => SpinningWheel(
+                  key: _wheelKey,
                   members: among,
                   size: min(
                     326,
@@ -250,7 +306,7 @@ class _WheelPageState extends State<WheelPage> {
                   lesson: !state.learned,
                   onSpin: spinning ? null : spin,
                   onSwiped: context.read<WheelCubit>().learn,
-                  onStopped: () => setState(() => _stopped = true),
+                  onStopped: _onStopped,
                 ),
               ),
             ),

@@ -27,12 +27,16 @@ class WinnerView extends StatelessWidget {
     required this.winner,
     required this.chore,
     required this.mine,
+    required this.appear,
     required this.onClose,
   });
 
   final Member winner;
   final Chore chore;
   final bool mine;
+
+  /// Brings in the winner first, then what is below.
+  final Animation<double> appear;
   final VoidCallback onClose;
 
   @override
@@ -58,49 +62,84 @@ class WinnerView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _chip(context),
-                        const SizedBox(height: AppSpacing.s20),
-                        _portrait(c),
-                        const SizedBox(height: AppSpacing.s16),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            winner.name.toUpperCase(),
-                            style: AppTextStyles.hero.copyWith(
-                              fontSize: 72,
-                              height: 1.1,
+                child: _grow(
+                  Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _chip(context),
+                          const SizedBox(height: AppSpacing.s20),
+                          _portrait(c),
+                          const SizedBox(height: AppSpacing.s16),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              winner.name.toUpperCase(),
+                              style: AppTextStyles.hero.copyWith(
+                                fontSize: 72,
+                                height: 1.1,
+                              ),
                             ),
                           ),
-                        ),
-                        Text(
-                          chore.title,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.heading.copyWith(fontSize: 28),
-                        ),
-                        const SizedBox(height: AppSpacing.s16),
-                        _points(c, due),
-                      ],
+                          Text(
+                            chore.title,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.heading.copyWith(fontSize: 28),
+                          ),
+                          const SizedBox(height: AppSpacing.s16),
+                          _points(c, due),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-              PigScene(
-                pig: Assets.images.pigs.hero,
-                text: LocaleKeys.wheel_luck.tr(),
-                size: 120,
+              _rise(
+                PigScene(
+                  pig: Assets.images.pigs.hero,
+                  text: LocaleKeys.wheel_luck.tr(),
+                  size: 120,
+                ),
               ),
-              AppButton(
-                label: (mine ? LocaleKeys.wheel_accept : LocaleKeys.wheel_ok)
-                    .tr(),
-                onTap: onClose,
+              _rise(
+                AppButton(
+                  label: (mine ? LocaleKeys.wheel_accept : LocaleKeys.wheel_ok)
+                      .tr(),
+                  onTap: onClose,
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Out of the middle of the wheel, which is a little below.
+  Widget _grow(Widget child) => ScaleTransition(
+    alignment: const Alignment(0, 0.45),
+    scale: appear.drive(
+      Tween(begin: 0.3, end: 1.0).chain(
+        CurveTween(curve: const Interval(0.1, 0.8, curve: Curves.easeOutCubic)),
+      ),
+    ),
+    child: FadeTransition(
+      opacity: appear.drive(CurveTween(curve: const Interval(0.1, 0.4))),
+      child: child,
+    ),
+  );
+
+  Widget _rise(Widget child) {
+    final late = appear.drive(
+      CurveTween(curve: const Interval(0.55, 1, curve: Curves.easeOutCubic)),
+    );
+    return FadeTransition(
+      opacity: late,
+      child: SlideTransition(
+        position: late.drive(
+          Tween(begin: const Offset(0, 0.35), end: Offset.zero),
+        ),
+        child: child,
       ),
     );
   }
