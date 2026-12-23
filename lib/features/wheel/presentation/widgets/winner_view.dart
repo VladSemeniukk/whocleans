@@ -27,6 +27,7 @@ class WinnerView extends StatelessWidget {
     required this.winner,
     required this.chore,
     required this.mine,
+    required this.color,
     required this.appear,
     required this.onClose,
   });
@@ -34,6 +35,9 @@ class WinnerView extends StatelessWidget {
   final Member winner;
   final Chore chore;
   final bool mine;
+
+  /// Of the winner's sector on the wheel.
+  final Color color;
 
   /// Brings in the winner first, then what is below.
   final Animation<double> appear;
@@ -45,7 +49,7 @@ class WinnerView extends StatelessWidget {
     final due = chore.dueAt!.toLocal();
     return CustomPaint(
       painter: RaysPainter(
-        background: c.accentSecondary,
+        background: color,
         ray: c.bgSurface.withValues(alpha: 0.18),
         center: 0.39,
       ),
@@ -194,14 +198,20 @@ class WinnerView extends StatelessWidget {
                 ),
               ),
             ),
-            for (final (x, y, angle, color) in [
+            for (final (x, y, angle, paper) in [
               (6.0, 34.0, -0.35, c.accentHighlight),
               (284.0, 14.0, 0.52, c.statusOverdue),
               (26.0, 240.0, -0.79, c.bgSurface),
               (296.0, 220.0, -0.17, c.accentTertiary),
               (186.0, 8.0, -1.05, c.accentOrange),
             ])
-              Confetti(left: x, top: y, angle: angle, color: color),
+              Confetti(
+                left: x,
+                top: y,
+                angle: angle,
+                // Not lost on the background.
+                color: paper == color ? c.accentSecondary : paper,
+              ),
           ],
         ),
       ),
@@ -213,7 +223,7 @@ class WinnerView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: c.accentHighlight,
+        color: color == c.accentHighlight ? c.bgSurface : c.accentHighlight,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.outline, width: 2),
       ),

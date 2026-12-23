@@ -27,6 +27,7 @@ import '../../room/presentation/widgets/invite_card.dart';
 import 'wheel_cubit.dart';
 import 'widgets/circle_reveal.dart';
 import 'widgets/spinning_wheel.dart';
+import 'widgets/wheel_disc.dart';
 import 'widgets/wheel_locked_card.dart';
 import 'widgets/wheel_setup_sheet.dart';
 import 'widgets/winner_view.dart';
@@ -64,7 +65,7 @@ class _WheelPageState extends State<WheelPage>
   late final _reveal =
       AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 1300),
+        duration: const Duration(milliseconds: 1000),
       )..addStatusListener((status) {
         // The wheel is out of sight now.
         if (status.isCompleted) setState(() {});
@@ -236,6 +237,11 @@ class _WheelPageState extends State<WheelPage>
               winner: winner,
               chore: chore,
               mine: winner.id == widget.myId,
+              color: WheelDisc.colorOf(
+                context.colors,
+                among.indexOf(winner),
+                among.length,
+              ),
               appear: _reveal,
               onClose: widget.onClose,
             ),

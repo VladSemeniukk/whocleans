@@ -30,12 +30,8 @@ class WheelDisc extends StatelessWidget {
   /// Around the rim. One is under the pointer at the angle 0.
   static const pegs = 24;
 
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final unit = size / 326;
-    final count = members.length;
-    final sector = WheelTurn.sector(count);
+  /// Of the sector [i] out of [count].
+  static Color colorOf(AppColors c, int i, int count) {
     final colors = [
       c.accentSecondary,
       c.accentOrange,
@@ -43,15 +39,21 @@ class WheelDisc extends StatelessWidget {
       c.accentHighlight,
     ];
     // The last sector is next to the first: they must differ too.
-    Color colorOf(int i) =>
-        colors[i == count - 1 && i % colors.length == 0 ? 1 : i % 4];
+    return colors[i > 0 && i == count - 1 && i % 4 == 0 ? 1 : i % 4];
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final unit = size / 326;
+    final count = members.length;
+    final sector = WheelTurn.sector(count);
     // From the middle of the wheel. Many neighbours sit closer to the rim.
     final radius = (count > 6 ? 108 : 97) * unit;
     final width = min(60 * unit, 2 * pi * radius / count * 0.66);
 
     Widget seat(int i) {
-      final color = colorOf(i);
+      final color = colorOf(c, i, count);
       return SizedBox(
         width: max(width, 2 * pi * radius / count * 0.9).clamp(0, 90 * unit),
         child: Column(
@@ -112,7 +114,9 @@ class WheelDisc extends StatelessWidget {
               child: CustomPaint(
                 size: Size.square(size),
                 painter: _DiscPainter(
-                  sectors: [for (var i = 0; i < count; i++) colorOf(i)],
+                  sectors: [
+                    for (var i = 0; i < count; i++) colorOf(c, i, count),
+                  ],
                   rim: c.bgSurface,
                   peg: c.accentHighlight,
                   line: c.outline,
