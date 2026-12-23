@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="124" viewBox="-28 -10 150 124" fill="none">
+<g transform="translate(0 0) scale(1)"><ellipse cx="46" cy="104" rx="52" ry="7" fill="#1D1A2B" opacity="0.1"/>
+<path d="M104 4 L80 78" fill="none" stroke="#1D1A2B" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 4 L80 78" stroke="#F3B98C" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M70 74 L92 80 Q100 98 92 104 Q84 100 80 105 Q74 98 68 104 Q58 96 70 74Z" fill="#FFFFFF" stroke="#1D1A2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 38 Q10 2 40 2 Q70 2 72 38" fill="none" stroke="#1D1A2B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#C7EDFF" stroke="#1D1A2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="18" cy="32" r="11"/>
+<circle cx="60" cy="31" r="12"/>
+<circle cx="38" cy="26" r="15"/>
+</g><path d="M4 38 H76 L68 98 Q67 102 62 102 H18 Q13 102 12 98Z" fill="#7B61FF" stroke="#1D1A2B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M2 34 H78 V46 H2Z" fill="#A08CFF" stroke="#1D1A2B" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M22 70 q6 -7 12 0 M46 70 q6 -7 12 0" fill="none" stroke="#1D1A2B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M31 78 Q40 92 49 78Z" fill="#FF4F7B" stroke="#1D1A2B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="19" cy="78" r="4" fill="#FF9DB6" opacity="0.8"/>
+<circle cx="61" cy="78" r="4" fill="#FF9DB6" opacity="0.8"/>
+<path d="M-8 9 Q-6.38 16.38 1 18 Q-6.38 19.62 -8 27 Q-9.62 19.62 -17 18 Q-9.62 16.38 -8 9Z" fill="#FFCF3F" stroke="#1D1A2B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-16 54 Q-14.92 58.92 -10 60 Q-14.92 61.08 -16 66 Q-17.08 61.08 -22 60 Q-17.08 58.92 -16 54Z" fill="#FFCF3F" stroke="#1D1A2B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 36 Q113.44 42.56 120 44 Q113.44 45.44 112 52 Q110.56 45.44 104 44 Q110.56 42.56 112 36Z" fill="#FFCF3F" stroke="#1D1A2B" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

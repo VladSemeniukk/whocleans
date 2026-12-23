@@ -4,16 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
-import '../../../../core/ui/widgets/pig_scene.dart';
+import '../../../../core/ui/theme/app_theme.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../chores/domain/chore_board.dart';
 import '../../../room/domain/entities/room.dart';
 import 'cleanliness.dart';
+import 'pig_room.dart';
+import 'room_light.dart';
 import 'roommates.dart';
 
-/// The top of the home screen: the room, and the pig that tells how clean it
-/// is today.
+/// The top of the home screen: the room as the chores of today leave it, and
+/// the pig that tells about them. Each chore that is not done yet leaves a
+/// thing on the floor.
 class HomeScene extends StatelessWidget {
   const HomeScene({
     super.key,
@@ -28,40 +31,53 @@ class HomeScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
+    final light = RoomLight.at(board.now);
+    final colors = light.colors(context);
+    final left = board.today.length;
     final done = board.doneToday.length;
-    final total = done + board.today.length;
     final (pig, text) = _pig();
-    return CustomPaint(
-      painter: _ScenePainter(c),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.s16,
-            AppSpacing.screen,
-            AppSpacing.s32,
-          ),
+    return AnnotatedRegion(
+      value: AppTheme.systemOverlay(light.brightness),
+      child: CustomPaint(
+        painter: RoomPainter(colors: colors, line: context.colors.outline),
+        child: SafeArea(
+          bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.s8,
             children: [
-              Row(
-                spacing: AppSpacing.s12,
-                children: [
-                  Expanded(
-                    child: Text(room.name, style: AppTextStyles.display),
-                  ),
-                  Roommates(room.members, onTap: onRoom),
-                ],
-              ),
-              if (total > 0) Cleanliness(done: done, total: total),
-              Center(
-                child: SizedBox(
-                  width: 300,
-                  child: PigScene(pig: pig, text: text, size: 160),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.s16,
+                  AppSpacing.screen,
+                  0,
                 ),
+                child: Row(
+                  spacing: AppSpacing.s12,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        room.name,
+                        style: AppTextStyles.display.copyWith(
+                          color: colors.text,
+                        ),
+                      ),
+                    ),
+                    Roommates(room.members, onTap: onRoom),
+                  ],
+                ),
+              ),
+              PigRoom(
+                pig: pig,
+                text: text,
+                light: light,
+                mess: left,
+                late: board.overdue.isNotEmpty,
+                shiny: left == 0 && done > 0,
+                sign: left + done == 0
+                    ? null
+                    : Cleanliness(done: done, total: left + done),
               ),
             ],
           ),
@@ -73,6 +89,9 @@ class HomeScene extends StatelessWidget {
   (SvgGenImage, String) _pig() {
     final pigs = Assets.images.pigs;
     final left = board.today.length;
+    if (board.members.length == 1) {
+      return (pigs.hero, LocaleKeys.home_alone.tr());
+    }
     if (board.chores.isEmpty && board.done.isEmpty) {
       return (pigs.hero, LocaleKeys.home_noChores.tr());
     }
@@ -91,36 +110,4 @@ class HomeScene extends StatelessWidget {
           : LocaleKeys.home_left.plural(left),
     );
   }
-}
-
-class _ScenePainter extends CustomPainter {
-  const _ScenePainter(this.colors);
-
-  final AppColors colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    void oval(Rect rect, Color color) =>
-        canvas.drawOval(rect, Paint()..color = color);
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
-      ..drawRect(
-        Offset.zero & size,
-        Paint()..color = colors.accentSecondarySoft,
-      );
-    // Measured on a 390 wide screen, the floor from the bottom.
-    final x = size.width / 390;
-    oval(Rect.fromLTWH(-60 * x, 40, 200 * x, 160), colors.sceneBlob);
-    oval(Rect.fromLTWH(250 * x, 10, 190 * x, 170), colors.scenePink);
-    oval(Rect.fromLTWH(290 * x, 150, 140 * x, 120), colors.sceneBlob);
-    oval(
-      Rect.fromLTWH(-85 * x, size.height - 116, 560 * x, 260),
-      colors.sceneFloor,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ScenePainter old) => old.colors != colors;
 }

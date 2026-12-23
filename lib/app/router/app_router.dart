@@ -131,6 +131,7 @@ GoRouter createRouter(SessionCubit session) {
                     myId: me.id,
                     onRoom: () => unawaited(context.push(Routes.room)),
                     onChores: () => context.go(Routes.chores),
+                    onAdd: () => unawaited(context.push(Routes.newChore)),
                     onCompleted: (points) => showDone(context, points),
                     onWheel: (chore) => showWheel(context, chore),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
