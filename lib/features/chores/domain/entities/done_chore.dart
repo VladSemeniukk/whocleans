@@ -83,7 +83,10 @@ class DoneChore extends Equatable {
   /// says yes and one no, and equal votes count it: nobody can take the
   /// points of a neighbour alone. Silence is not a voice.
   DoneStatus status(DateTime now, List<String> members) {
-    if (!members.any((id) => id != by)) return DoneStatus.counted;
+    // Nobody to ask, or nothing to ask about.
+    if (points == 0 || !members.any((id) => id != by)) {
+      return DoneStatus.counted;
+    }
     final objection = this.objection;
     if (objection == null) {
       return now.isBefore(countsAt) ? DoneStatus.waiting : DoneStatus.counted;

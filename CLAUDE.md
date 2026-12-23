@@ -16,6 +16,10 @@ flutter analyze
 flutter test
 flutter run
 
+tools/check.sh           # all of it: texts, format, lints, tests, every screen, Firestore rules
+tools/check.sh quick     # without the emulator
+tools/check.sh screens   # pictures of every screen, in build/screens
+
 # After cloning, and after adding a Firebase plugin
 flutterfire configure --project=whocleans-dd306 --platforms=android,ios --android-package-name=dev.vladsemeniuk.whocleans --ios-bundle-id=dev.vladsemeniuk.whocleans --yes
 

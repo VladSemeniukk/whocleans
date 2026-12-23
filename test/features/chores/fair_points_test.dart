@@ -9,23 +9,24 @@ import 'package:whocleans/features/room/domain/entities/room.dart';
 
 final _at = DateTime.utc(2026, 12, 23, 10);
 
-DoneChore _done({Map<String, bool>? votes, String by = 'a'}) => DoneChore(
-  id: 'c_1',
-  week: '2026-12-21',
-  title: 'Помити посуд',
-  icon: ChoreIcon.dishes,
-  points: 3,
-  by: by,
-  at: _at,
-  objection: votes == null
-      ? null
-      : Objection(
-          by: votes.keys.first,
-          at: _at.add(const Duration(hours: 1)),
-          text: '',
-          votes: votes,
-        ),
-);
+DoneChore _done({Map<String, bool>? votes, String by = 'a', int points = 3}) =>
+    DoneChore(
+      id: 'c_1',
+      week: '2026-12-21',
+      title: 'Помити посуд',
+      icon: ChoreIcon.dishes,
+      points: points,
+      by: by,
+      at: _at,
+      objection: votes == null
+          ? null
+          : Objection(
+              by: votes.keys.first,
+              at: _at.add(const Duration(hours: 1)),
+              text: '',
+              votes: votes,
+            ),
+    );
 
 Chore _chore({
   int points = 3,
@@ -80,6 +81,8 @@ void main() {
       expect(status(two), DoneStatus.waiting);
       expect(status(two, hours: 3), DoneStatus.counted);
       expect(status(['a']), DoneStatus.counted);
+      // There is nothing to object to.
+      expect(_done(points: 0).status(_at, two), DoneStatus.counted);
     });
 
     test('of two people nobody takes the points alone', () {

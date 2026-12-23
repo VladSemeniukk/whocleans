@@ -99,7 +99,11 @@ class EntryPage extends StatelessWidget {
             ),
           ],
           DoneStatus.counted => [
-            ReviewNote(LocaleKeys.fair_countedDetails.tr()),
+            ReviewNote(
+              entry.points == 0
+                  ? ChoreText.capital(LocaleKeys.fair_noPoints.tr())
+                  : LocaleKeys.fair_countedDetails.tr(),
+            ),
           ],
         },
       ],

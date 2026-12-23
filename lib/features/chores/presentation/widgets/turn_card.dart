@@ -167,6 +167,8 @@ class DoneCard extends StatelessWidget {
       DoneStatus.disputed => LocaleKeys.fair_disputed.tr(
         args: [ChoreText.clock(entry.objection!.closesAt)],
       ),
+      DoneStatus.counted when entry.points == 0 =>
+        LocaleKeys.fair_noPoints.tr(),
       DoneStatus.counted => LocaleKeys.chores_counted.tr(),
       DoneStatus.rejected => LocaleKeys.fair_rejected.tr(),
     };
@@ -180,11 +182,13 @@ class DoneCard extends StatelessWidget {
         DoneStatus.rejected => ChoreCardLook.late,
       },
       leading: member == null ? null : PigAvatar(member.pig, size: 40),
-      trailing: PointsBadge(
-        entry.points,
-        done: status == DoneStatus.counted,
-        pending: status != DoneStatus.counted,
-      ),
+      trailing: entry.points == 0
+          ? null
+          : PointsBadge(
+              entry.points,
+              done: status == DoneStatus.counted,
+              pending: status != DoneStatus.counted,
+            ),
       onTap: onTap,
     );
   }
