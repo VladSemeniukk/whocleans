@@ -25,30 +25,28 @@ class RatingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          AppSpacing.s32,
-          AppSpacing.screen,
-          // Clear of the floating tab bar.
-          AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Text(
-            LocaleKeys.rating_champions.tr(),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.hero,
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          BoardBuilder(
-            myId: myId,
-            loading: const _Loading(),
-            builder: (context, _, board) => _week(context, board),
-          ),
-        ],
+    body: ListView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        // The list goes on under the status bar.
+        AppSpacing.s32 + MediaQuery.paddingOf(context).top,
+        AppSpacing.screen,
+        // Clear of the floating tab bar.
+        AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
       ),
+      children: [
+        Text(
+          LocaleKeys.rating_champions.tr(),
+          textAlign: TextAlign.center,
+          style: AppTextStyles.hero,
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        BoardBuilder(
+          myId: myId,
+          loading: const _Loading(),
+          builder: (context, _, board) => _week(context, board),
+        ),
+      ],
     ),
   );
 
