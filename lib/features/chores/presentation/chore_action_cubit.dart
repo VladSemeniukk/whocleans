@@ -17,6 +17,9 @@ abstract class ChoreActionState with _$ChoreActionState {
 
     /// What the action is or was about.
     Chore? chore,
+
+    /// What it gave, once completed.
+    @Default(0) int points,
     Failure? failure,
   }) = _ChoreActionState;
 
@@ -50,7 +53,7 @@ class ChoreActionCubit extends Cubit<ChoreActionState> {
 
   Future<void> _run(
     Chore chore,
-    Future<Result<void>> Function() action,
+    Future<Result<Object?>> Function() action,
     ChoreActionStatus done,
   ) async {
     if (isClosed || state.status == ChoreActionStatus.running) return;
@@ -58,7 +61,11 @@ class ChoreActionCubit extends Cubit<ChoreActionState> {
     final result = await action();
     if (isClosed) return;
     emit(switch (result) {
-      Ok() => ChoreActionState(status: done, chore: chore),
+      Ok(:final value) => ChoreActionState(
+        status: done,
+        chore: chore,
+        points: value is int ? value : 0,
+      ),
       Err(:final failure) => ChoreActionState(
         status: ChoreActionStatus.failure,
         chore: chore,

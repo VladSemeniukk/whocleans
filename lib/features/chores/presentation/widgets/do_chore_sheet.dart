@@ -28,6 +28,7 @@ Future<DoChoreAnswer?> showDoChoreSheet(
       final c = context.colors;
       final due = ChoreText.due(turn, now);
       final undecided = turn.member == null;
+      final reward = turn.chore.rewardAt(now);
       return AppSheet(
         children: [
           Row(
@@ -63,11 +64,12 @@ Future<DoChoreAnswer?> showDoChoreSheet(
               onTap: () => Navigator.of(context).pop(DoChoreAnswer.spin),
             ),
           AppButton(
-            label:
-                (mine || undecided
-                        ? LocaleKeys.chores_doMine
-                        : LocaleKeys.chores_doInstead)
-                    .tr(args: ['${turn.chore.points}']),
+            label: reward == 0
+                ? LocaleKeys.chores_complete.tr()
+                : (mine || undecided
+                          ? LocaleKeys.chores_doMine
+                          : LocaleKeys.chores_doInstead)
+                      .tr(args: ['$reward']),
             kind: undecided ? AppButtonKind.dark : AppButtonKind.accent,
             onTap: () => Navigator.of(context).pop(DoChoreAnswer.done),
           ),
@@ -76,9 +78,13 @@ Future<DoChoreAnswer?> showDoChoreSheet(
             kind: AppButtonKind.outlined,
             onTap: () => Navigator.of(context).pop(),
           ),
-          if (!mine && !undecided)
+          if (ChoreText.unpaid(turn.chore, now) ??
+                  (mine || undecided
+                      ? null
+                      : LocaleKeys.chores_insteadDetails.tr())
+              case final note?)
             Text(
-              LocaleKeys.chores_insteadDetails.tr(),
+              note,
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(color: c.textSecondary),
             ),

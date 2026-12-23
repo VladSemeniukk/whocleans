@@ -13,14 +13,20 @@ import '../../../../core/ui/widgets/rays.dart';
 import '../../../../core/ui/widgets/setup_scaffold.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
+import '../widgets/board_builder.dart';
 import '../widgets/points.dart';
+import '../widgets/waiting_card.dart';
 
-/// Figma `v2-05 Зараховано`. The points are there at once: nobody has to
-/// confirm them.
+/// Figma `v2-05 Зараховано`, and `v2-13` without the photo: with neighbours
+/// the points come once nobody objects.
 class ChoreDonePage extends StatefulWidget {
-  const ChoreDonePage({super.key, required this.points, required this.onHome});
+  const ChoreDonePage({
+    super.key,
+    required this.completion,
+    required this.onHome,
+  });
 
-  final int points;
+  final Completion completion;
   final VoidCallback onHome;
 
   @override
@@ -62,6 +68,7 @@ class _ChoreDonePageState extends State<ChoreDonePage>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final (:points, :countsAt, :unpaid) = widget.completion;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -134,33 +141,52 @@ class _ChoreDonePageState extends State<ChoreDonePage>
               ),
             ),
             const SizedBox(height: AppSpacing.s16),
-            Center(
-              child: ScaleTransition(
-                scale: _coins,
-                child: Semantics(
-                  label: LocaleKeys.chores_points.tr(
-                    args: ['${widget.points}'],
-                  ),
-                  excludeSemantics: true,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.accentHighlight,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: c.outline, width: 2),
-                    ),
-                    child: PointsText(
-                      '+${widget.points}',
-                      style: AppTextStyles.bodyStrong,
-                      coin: 18,
+            if (points == 0)
+              FadeTransition(
+                opacity: _button,
+                child: Text(
+                  (unpaid
+                          ? LocaleKeys.fair_doneUnpaid
+                          : LocaleKeys.fair_doneLimit)
+                      .tr(),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body,
+                ),
+              )
+            else ...[
+              Center(
+                child: ScaleTransition(
+                  scale: _coins,
+                  child: Semantics(
+                    label: LocaleKeys.chores_points.tr(args: ['$points']),
+                    excludeSemantics: true,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.accentHighlight,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: c.outline, width: 2),
+                      ),
+                      child: PointsText(
+                        '+$points',
+                        style: AppTextStyles.bodyStrong,
+                        coin: 18,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+              if (countsAt != null) ...[
+                const SizedBox(height: AppSpacing.s16),
+                FadeTransition(
+                  opacity: _button,
+                  child: WaitingCard(countsAt: countsAt),
+                ),
+              ],
+            ],
           ],
         ),
       ],

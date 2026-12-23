@@ -10,6 +10,8 @@ import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../domain/chore_board.dart';
 import '../../domain/entities/chore.dart';
+import '../../domain/entities/done_chore.dart';
+import '../widgets/asks.dart';
 import '../widgets/chore_card.dart';
 import '../widgets/chore_text.dart';
 import '../widgets/points.dart';
@@ -24,6 +26,8 @@ class TodayTab extends StatelessWidget {
     required this.onAdd,
     required this.onWheel,
     required this.onEdit,
+    required this.onOffer,
+    required this.onEntry,
   });
 
   final ChoreBoard board;
@@ -31,6 +35,8 @@ class TodayTab extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(Chore chore) onWheel;
   final void Function(Chore chore) onEdit;
+  final void Function(Chore chore) onOffer;
+  final void Function(DoneChore entry) onEntry;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +54,7 @@ class TodayTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
+        if (board.hasAsks) Asks(board, onOffer: onOffer, onEntry: onEntry),
         if (board.today.isEmpty) ..._empty(context),
         if (board.overdue.isNotEmpty) ...[
           title(
@@ -84,9 +91,10 @@ class TodayTab extends StatelessWidget {
           ),
           ...board.neighbours.map(turn),
         ],
-        if (board.doneToday.isNotEmpty) ...[
-          title(LocaleKeys.chores_doneToday, board.doneToday.length),
-          for (final entry in board.doneToday) DoneCard(entry, board: board),
+        if (board.doneLately.isNotEmpty) ...[
+          title(LocaleKeys.chores_doneToday, board.doneLately.length),
+          for (final entry in board.doneLately)
+            DoneCard(entry, board: board, onTap: () => onEntry(entry)),
         ],
       ],
     );
@@ -127,7 +135,7 @@ class TodayTab extends StatelessWidget {
                 '${ChoreText.who(turn, board.myId)}'
                 ' · ${ChoreText.due(turn, board.now)}',
             leading: TurnAvatar(turn),
-            trailing: PointsBadge(turn.chore.points),
+            trailing: PointsBadge(turn.chore.shownPoints),
           ),
       ],
       if (board.doneToday.isEmpty)

@@ -5,7 +5,7 @@ import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 import 'pressable.dart';
 
-enum AppButtonKind { dark, accent, orange, danger, outlined, text }
+enum AppButtonKind { dark, accent, orange, danger, dangerSoft, outlined, text }
 
 /// The button at the bottom of a screen.
 class AppButton extends StatelessWidget {
@@ -44,6 +44,7 @@ class AppButton extends StatelessWidget {
       AppButtonKind.accent => (c.accentPrimary, c.textOnAccent),
       AppButtonKind.orange => (c.accentOrange, c.textOnAccent),
       AppButtonKind.danger => (c.statusDanger, c.textOnAccent),
+      AppButtonKind.dangerSoft => (c.statusDangerSoft, c.statusDanger),
       AppButtonKind.outlined => (c.bgSurface, c.textPrimary),
       AppButtonKind.text => (null, c.textPrimary),
     };

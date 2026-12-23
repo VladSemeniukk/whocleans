@@ -24,6 +24,8 @@ Chore _chore(String id, Schedule schedule, DateTime? due, List<String> queue) =>
     );
 
 DoneChore _done(String by, int points, DateTime at) => DoneChore(
+  id: '$by$at',
+  week: '2026-12-21',
   title: 'x',
   icon: ChoreIcon.other,
   points: points,
@@ -50,7 +52,7 @@ void main() {
     done: [
       _done('a', 5, at(21)),
       _done('b', 1, at(21)),
-      _done('b', 3, at(23, 10)),
+      _done('b', 3, at(23, 8)),
       _done('gone', 5, at(22)),
     ],
     now: now,
@@ -94,7 +96,7 @@ void main() {
   });
 
   test('the rating is the sum of the week, without those who left', () {
-    final rating = ratingOf(board.members, board.done);
+    final rating = ratingOf(board.members, board.done, now);
     expect(
       [for (final score in rating) (score.member.id, score.points)],
       [('a', 5), ('b', 4)],

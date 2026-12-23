@@ -196,7 +196,10 @@ class _WheelPageState extends State<WheelPage> {
       wheel: wheel,
       winner: chore == null || winner == null
           ? null
-          : (appear, _) => _winner(context, chore, winner, among, appear),
+          : (appear, _) => _winner(context, chore, winner, among, appear, [
+              for (final member in board.members)
+                if (!spin!.among.contains(member.id)) member,
+            ]),
     );
   }
 
@@ -206,12 +209,16 @@ class _WheelPageState extends State<WheelPage> {
     Member winner,
     List<Member> among,
     Animation<double> appear,
+    List<Member> leftOut,
   ) {
     final due = chore.dueAt!.toLocal();
     return WinnerView(
       winner: winner,
       details: chore.title,
-      points: chore.points,
+      points: chore.shownPoints,
+      note: leftOut.isEmpty
+          ? null
+          : LocaleKeys.fair_leftOut.tr(args: [ChoreText.names(leftOut)]),
       due: ChoreText.by(due.hour * 60 + due.minute),
       color: WheelDisc.colorOf(
         context.colors,

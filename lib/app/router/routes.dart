@@ -14,8 +14,14 @@ abstract final class Routes {
 
   static const newChore = '/new-chore';
 
-  /// After a chore is done. Takes its points as `extra`.
+  /// After a chore is done. Takes a `Completion` as `extra`.
   static const choreDone = '/chore-done';
+
+  /// The points a neighbour wants for a chore, which is the `extra`.
+  static const offer = '/offer';
+
+  /// A chore that was done, a `DoneChore` as `extra`: to object, to vote.
+  static const entry = '/entry';
 
   // Before the tabs; session_redirect.dart picks among them.
   static const start = '/start';

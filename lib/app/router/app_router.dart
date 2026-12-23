@@ -7,12 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/presentation/sign_in_cubit.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/chores/domain/entities/chore.dart';
+import '../../features/chores/domain/entities/done_chore.dart';
 import '../../features/chores/presentation/chore_action_cubit.dart';
 import '../../features/chores/presentation/chores_cubit.dart';
 import '../../features/chores/presentation/chores_page.dart';
 import '../../features/chores/presentation/done/chore_done_page.dart';
 import '../../features/chores/presentation/form/add_chore_page.dart';
+import '../../features/chores/presentation/review/entry_page.dart';
+import '../../features/chores/presentation/review/offer_page.dart';
+import '../../features/chores/presentation/review/review_cubit.dart';
 import '../../features/chores/presentation/save_chore_cubit.dart';
+import '../../features/chores/presentation/widgets/board_builder.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/onboarding/domain/onboarding.dart';
 import '../../features/onboarding/presentation/demo_wheel_page.dart';
@@ -52,8 +57,14 @@ GoRouter createRouter(SessionCubit session) {
     if (await showSignOutSheet(context)) signOut();
   }
 
-  void showDone(BuildContext context, int points) =>
-      unawaited(context.push(Routes.choreDone, extra: points));
+  void showDone(BuildContext context, Completion completion) =>
+      unawaited(context.push(Routes.choreDone, extra: completion));
+
+  void showOffer(BuildContext context, Chore chore) =>
+      unawaited(context.push(Routes.offer, extra: chore));
+
+  void showEntry(BuildContext context, DoneChore entry) =>
+      unawaited(context.push(Routes.entry, extra: entry));
 
   void showWheel(BuildContext context, Chore chore) =>
       unawaited(context.push(Routes.wheel, extra: chore.id));
@@ -169,8 +180,10 @@ GoRouter createRouter(SessionCubit session) {
                     onRoom: () => unawaited(context.push(Routes.room)),
                     onChores: () => context.go(Routes.chores),
                     onAdd: () => unawaited(context.push(Routes.newChore)),
-                    onCompleted: (points) => showDone(context, points),
+                    onCompleted: (completion) => showDone(context, completion),
                     onWheel: (chore) => showWheel(context, chore),
+                    onOffer: (chore) => showOffer(context, chore),
+                    onEntry: (entry) => showEntry(context, entry),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
                   ),
                 ),
@@ -198,8 +211,10 @@ GoRouter createRouter(SessionCubit session) {
                   builder: (me) => ChoresPage(
                     myId: me.id,
                     onAdd: () => unawaited(context.push(Routes.newChore)),
-                    onCompleted: (points) => showDone(context, points),
+                    onCompleted: (completion) => showDone(context, completion),
                     onWheel: (chore) => showWheel(context, chore),
+                    onOffer: (chore) => showOffer(context, chore),
+                    onEntry: (entry) => showEntry(context, entry),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
                   ),
                 ),
@@ -235,8 +250,34 @@ GoRouter createRouter(SessionCubit session) {
           key: state.pageKey,
           name: state.name,
           child: ChoreDonePage(
-            points: state.extra! as int,
+            completion: state.extra! as Completion,
             onHome: () => context.go(Routes.home),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.offer,
+        builder: (context, state) => _InRoom(
+          builder: (me) => BlocProvider(
+            create: (_) => sl<ReviewCubit>(),
+            child: OfferPage(
+              chore: state.extra! as Chore,
+              myId: me.id,
+              onClose: () => context.pop(),
+            ),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.entry,
+        builder: (context, state) => _InRoom(
+          builder: (me) => BlocProvider(
+            create: (_) => sl<ReviewCubit>(),
+            child: EntryPage(
+              entry: state.extra! as DoneChore,
+              myId: me.id,
+              onClose: () => context.pop(),
+            ),
           ),
         ),
       ),

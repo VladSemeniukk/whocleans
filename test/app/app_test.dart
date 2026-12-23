@@ -232,7 +232,8 @@ void main() {
       matching: find.text(label),
     );
     await tap(tester, tab('Рейтинг'));
-    await scrollTo(tester, find.text('Влад'));
+    // They do not count yet.
+    await scrollTo(tester, find.text('Ще +3 твоїх чекають на сусідів'));
     await tap(tester, tab('Справи'));
     await scrollTo(tester, find.text('ВИКОНАНО СЬОГОДНІ · 1'));
     await tap(tester, find.text('Тиждень'));
@@ -246,7 +247,9 @@ void main() {
     await tap(tester, find.text('Назар'));
     await tap(tester, find.text('Додати справу · +5'));
     expect(backend.chores.last.assigneeId, 'nazar');
-    expect(backend.chores.last.points, 5);
+    // Nazar has not agreed to them yet.
+    expect(backend.chores.last.points, 0);
+    expect(backend.chores.last.offer, const PointsOffer(points: 5, by: 'vlad'));
 
     await tap(tester, find.text('Усі'));
     await tap(tester, find.text('Треба!'));

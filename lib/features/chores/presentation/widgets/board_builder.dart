@@ -11,6 +11,7 @@ import '../../../room/domain/entities/room.dart';
 import '../../../room/presentation/room_cubit.dart';
 import '../../domain/chore_board.dart';
 import '../../domain/entities/chore.dart';
+import '../../domain/entities/done_chore.dart';
 import '../chore_action_cubit.dart';
 import '../chores_cubit.dart';
 
@@ -78,6 +79,10 @@ class BoardBuilder extends StatelessWidget {
   }
 }
 
+/// What the page after «Зроблено» tells: the points, when they count, and
+/// whether there are none because no neighbour agreed to them.
+typedef Completion = ({int points, DateTime? countsAt, bool unpaid});
+
 /// Answers to what [ChoreActionCubit] did, on any screen with chores.
 class ChoreActionListener extends StatelessWidget {
   const ChoreActionListener({
@@ -86,15 +91,23 @@ class ChoreActionListener extends StatelessWidget {
     required this.child,
   });
 
-  final void Function(int points) onCompleted;
+  final void Function(Completion completion) onCompleted;
   final Widget child;
 
   @override
   Widget build(BuildContext context) =>
       BlocListener<ChoreActionCubit, ChoreActionState>(
         listener: (context, state) {
-          final ChoreActionState(:status, :chore, :failure) = state;
-          if (status == ChoreActionStatus.completed) onCompleted(chore!.points);
+          final ChoreActionState(:status, :chore, :points, :failure) = state;
+          if (status == ChoreActionStatus.completed) {
+            final alone =
+                context.read<RoomCubit>().state.room?.members.length == 1;
+            onCompleted((
+              points: points,
+              countsAt: alone ? null : DateTime.now().add(DoneChore.window),
+              unpaid: points == 0 && chore!.isUnpaid,
+            ));
+          }
           final text = switch (failure) {
             // Somebody was faster.
             ConflictFailure() => LocaleKeys.chores_alreadyDone.tr(),

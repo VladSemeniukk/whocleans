@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen/locale_keys.gen.dart';
+import '../../../room/domain/entities/room.dart';
 import '../../domain/chore_board.dart';
 import '../../domain/entities/chore.dart';
 import '../../domain/entities/schedule.dart';
@@ -35,9 +36,17 @@ abstract final class ChoreText {
   });
 
   /// «до 21:00», from the minutes since midnight.
-  static String by(int minutes) => LocaleKeys.due_by.tr(
-    args: ['${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')}'],
-  );
+  static String by(int minutes) =>
+      LocaleKeys.due_by.tr(args: [_clock(minutes ~/ 60, minutes % 60)]);
+
+  /// «21:00», local.
+  static String clock(DateTime time) {
+    final DateTime(:hour, :minute) = time.toLocal();
+    return _clock(hour, minute);
+  }
+
+  static String _clock(int hour, int minute) =>
+      '$hour:${'$minute'.padLeft(2, '0')}';
 
   /// «до 21:00», or «прострочено 2 год».
   static String due(Turn turn, DateTime now) {
@@ -67,6 +76,28 @@ abstract final class ChoreText {
     final member when member.id == myId => LocaleKeys.chores_you.tr(),
     final member => member.name,
   };
+
+  /// «Назар пропонує +5 замість +3».
+  static String offer(Chore chore, ChoreBoard board) {
+    final offer = chore.offer!;
+    final name = board.member(offer.by)?.name ?? LocaleKeys.fair_offerGone.tr();
+    return chore.isUnpaid
+        ? LocaleKeys.fair_offerNew.tr(args: [name, '${offer.points}'])
+        : LocaleKeys.fair_offerMore.tr(
+            args: [name, '${offer.points}', '${chore.points}'],
+          );
+  }
+
+  /// Why doing [chore] now gives nothing, if so.
+  static String? unpaid(Chore chore, DateTime now) => chore.rewardAt(now) > 0
+      ? null
+      : (chore.isUnpaid
+                ? LocaleKeys.fair_willUnpaid
+                : LocaleKeys.fair_willLimit)
+            .tr();
+
+  static String names(Iterable<Member> members) =>
+      members.map((member) => member.name).join(', ');
 
   /// «сьогодні», «учора», «12 днів тому».
   static String ago(DateTime at, DateTime now) {
@@ -103,6 +134,7 @@ abstract final class ChoreText {
   }.tr();
 
   static String difficulty(int points) => switch (points) {
+    0 => LocaleKeys.fair_noPoints,
     1 => LocaleKeys.choreForm_easy,
     3 => LocaleKeys.choreForm_medium,
     _ => LocaleKeys.choreForm_hard,

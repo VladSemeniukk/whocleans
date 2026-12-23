@@ -9,15 +9,18 @@ abstract final class ChoreDto {
     DocumentReference<Map<String, dynamic>> room,
   ) => room.collection('chores');
 
+  /// [alone]: nobody has to agree to the points.
   static Map<String, Object?> create(
     ChoreDraft draft, {
+    required bool alone,
     required int offset,
     required String myId,
     required DateTime now,
   }) => {
     'title': draft.title,
     'icon': draft.icon.name,
-    'points': draft.points,
+    'points': alone ? draft.points : 0,
+    'offer': alone ? null : _offer(PointsOffer(points: draft.points, by: myId)),
     'schedule': _schedule(draft.schedule),
     'assigneeId': draft.assigneeId,
     'byWheel': draft.byWheel,
@@ -35,6 +38,7 @@ abstract final class ChoreDto {
     'title': chore.title,
     'icon': chore.icon.name,
     'points': chore.points,
+    'offer': _offer(chore.offer),
     'schedule': _schedule(chore.schedule),
     'assigneeId': chore.assigneeId,
     'byWheel': chore.byWheel,
@@ -46,13 +50,24 @@ abstract final class ChoreDto {
     required String userId,
     required List<String> queue,
     required DateTime? dueAt,
+    required Tally tally,
   }) => {
     'dueAt': _time(dueAt),
+    'tally': {'day': tally.day, 'count': tally.count},
     'queue': queue,
     'lastDone': {'by': userId, 'at': FieldValue.serverTimestamp()},
   };
 
   static Map<String, Object?> call(DateTime dueAt) => {'dueAt': _time(dueAt)};
+
+  /// [points] once a neighbour agrees; without them the offer just goes.
+  static Map<String, Object?> answerOffer({int? points}) => {
+    'points': ?points,
+    'offer': null,
+  };
+
+  static Map<String, Object?>? _offer(PointsOffer? offer) =>
+      offer == null ? null : {'points': offer.points, 'by': offer.by};
 
   static Map<String, Object?> spin(Spin spin) => {
     'spin': {
@@ -91,6 +106,21 @@ abstract final class ChoreDto {
       final Map<String, Object?> done => LastDone(
         by: done['by']! as String,
         at: _parseTime(done['at'])!,
+      ),
+      _ => null,
+    },
+    // Chores from before the fair points have neither.
+    offer: switch (data['offer']) {
+      final Map<String, Object?> offer => PointsOffer(
+        points: offer['points']! as int,
+        by: offer['by']! as String,
+      ),
+      _ => null,
+    },
+    tally: switch (data['tally']) {
+      final Map<String, Object?> tally => Tally(
+        day: tally['day']! as String,
+        count: tally['count']! as int,
       ),
       _ => null,
     },

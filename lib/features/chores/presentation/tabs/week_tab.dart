@@ -74,7 +74,7 @@ class WeekTab extends StatelessWidget {
                   ' · ${ChoreText.due(turn, board.now)}',
               look: _isMine(turn) ? ChoreCardLook.mine : ChoreCardLook.plain,
               leading: ChoreIconTile(turn.chore.icon, size: 32),
-              trailing: PointsText('+${turn.chore.points}'),
+              trailing: PointsText('+${turn.chore.shownPoints}'),
             ),
         ],
       ],

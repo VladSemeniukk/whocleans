@@ -204,7 +204,8 @@ service cloud.firestore {
             && chore().icon in ['trash', 'dishes', 'floor', 'vacuum',
               'windows', 'bathroom', 'stove', 'plants', 'laundry',
               'shopping', 'pet', 'other']
-            && chore().points in [1, 3, 5]
+            // 0 until a neighbour agrees to `offer`.
+            && chore().points in [0, 1, 3, 5]
             && validSchedule(chore().schedule)
             && (chore().dueAt == null || chore().dueAt is timestamp)
             && (chore().pausedUntil == null
@@ -222,9 +223,71 @@ service cloud.firestore {
           return chore().diff(resource.data).affectedKeys();
         }
 
+        function alone() {
+          return membersAfter().size() == 1;
+        }
+
+        function offerBefore() {
+          return resource.data.get('offer', null);
+        }
+
+        // More points than now, for a neighbour to agree to.
+        function offers(points) {
+          let offer = chore().offer;
+          return offer.keys().hasOnly(['points', 'by'])
+            && offer.points in [1, 3, 5]
+            && offer.points > points
+            && offer.by == request.auth.uid;
+        }
+
+        // Nobody gives points to their own chore: more of them is an offer.
+        // Fewer need nobody.
+        function fairPoints() {
+          return !changed().hasAny(['points', 'offer'])
+            || (chore().get('offer', null) == null
+              ? chore().points in [1, 3, 5]
+                && (alone() || chore().points < resource.data.points)
+              : chore().points == resource.data.points
+                && offers(chore().points));
+        }
+
+        // A neighbour agrees to the points somebody else wants.
+        function agrees() {
+          return changed().hasOnly(['points', 'offer'])
+            && offerBefore() != null
+            && (offerBefore().by != request.auth.uid || alone())
+            && chore().offer == null
+            && chore().points == offerBefore().points;
+        }
+
+        // Also the one who made the offer, to take it back.
+        function refuses() {
+          return changed().hasOnly(['offer'])
+            && offerBefore() != null
+            && chore().offer == null;
+        }
+
+        // How many times it was done on this day. The points depend on it,
+        // see `reward` in `weeks`.
+        function tallies() {
+          let tally = chore().tally;
+          let last = resource.data.get('tally', null);
+          let day = tally.day.split('-');
+          let start = timestamp.date(int(day[0]), int(day[1]), int(day[2]));
+          return tally.keys().hasOnly(['day', 'count'])
+            && tally.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && request.time > start - duration.value(14, 'h')
+            && request.time < start + duration.value(38, 'h')
+            && (last == null || tally.day >= last.day)
+            && tally.count == (last != null && last.day == tally.day
+              ? last.count + 1
+              : 1);
+        }
+
         // The other half of it is in `weeks`: the points of this time.
         function completes() {
-          return changed().hasOnly(['dueAt', 'queue', 'lastDone'])
+          return changed().hasOnly(['dueAt', 'queue', 'lastDone', 'tally'])
+            && tallies()
             && resource.data.dueAt != null
             && chore().dueAt != resource.data.dueAt
             && (chore().dueAt == null || chore().dueAt is timestamp)
@@ -237,8 +300,13 @@ service cloud.firestore {
 
         function edits() {
           return changed().hasOnly(['title', 'icon', 'points', 'schedule',
-              'assigneeId', 'byWheel', 'dueAt', 'pausedUntil'])
-            && validChore();
+              'assigneeId', 'byWheel', 'dueAt', 'pausedUntil', 'offer'])
+            && validChore()
+            && fairPoints()
+            // The time stays as it was when the wheel decided: another one
+            // would let them spin again until they like it.
+            && (!decided()
+              || !changed().hasAny(['schedule', 'dueAt', 'pausedUntil']));
         }
 
         // The wheel has already decided about this deadline, and who it
@@ -272,15 +340,19 @@ service cloud.firestore {
           && request.auth.uid in membersAfter()
           && chore().keys().hasOnly(['title', 'icon', 'points', 'schedule',
             'assigneeId', 'byWheel', 'dueAt', 'pausedUntil', 'queue', 'offset',
-            'lastDone', 'createdBy', 'createdAt'])
+            'lastDone', 'createdBy', 'createdAt', 'offer'])
           && validChore()
+          && (alone()
+            ? chore().get('offer', null) == null && chore().points > 0
+            : chore().points == 0 && offers(0))
           && chore().queue == []
           && chore().offset is int
           && chore().offset >= 0
           && chore().lastDone == null
           && chore().createdBy == request.auth.uid
           && chore().createdAt == request.time;
-        allow update: if livesHere() && (completes() || edits() || spins());
+        allow update: if livesHere()
+          && (completes() || edits() || spins() || agrees() || refuses());
         allow delete: if livesHere();
       }
 
@@ -304,6 +376,18 @@ service cloud.firestore {
             && request.time < start + duration.value(182, 'h');
         }
 
+        // What one time of `chore` gives. Once a day, and three times for a
+        // chore «as needed»: moving its time does not make more points.
+        function reward(chore, path) {
+          return (!existsAfter(path)
+            ? chore.lastDone == null
+              || request.time > chore.lastDone.at + duration.value(12, 'h')
+            : getAfter(path).data.tally.count
+              <= (chore.schedule.type == 'asNeeded' ? 3 : 1))
+            ? chore.points
+            : 0;
+        }
+
         // Adds one entry: a chore of this room that was waiting to be done
         // and no longer is, with the points it had.
         function counts() {
@@ -318,18 +402,71 @@ service cloud.firestore {
             && entry.at == request.time
             && entry.title == chore.title
             && entry.icon == chore.icon
-            && entry.points == chore.points
+            && entry.points == reward(chore, path)
             && key == entry.choreId + '_' + string(chore.dueAt.toMillis())
             && (!existsAfter(path)
               ? chore.schedule.type == 'once'
               : getAfter(path).data.lastDone.at == request.time);
         }
 
+        // Changes only the entry `last`, which is already there.
+        function changesOne() {
+          let key = request.resource.data.last;
+          return key in doneBefore()
+            && done().diff(doneBefore()).affectedKeys().hasOnly([key]);
+        }
+
+        // A neighbour does not agree that it is done. Three hours for that.
+        function objects() {
+          let entry = done()[request.resource.data.last];
+          let was = doneBefore()[request.resource.data.last];
+          let objection = entry.objection;
+          return !('objection' in was)
+            && entry.diff(was).affectedKeys().hasOnly(['objection'])
+            && was.by != request.auth.uid
+            && request.time < was.at + duration.value(3, 'h')
+            && objection.keys().hasOnly(['by', 'at', 'text', 'votes'])
+            && objection.by == request.auth.uid
+            && objection.at == request.time
+            && objection.text is string
+            && objection.text.size() <= 100
+            && objection.votes == {request.auth.uid: false};
+        }
+
+        // `true`: it counts. Everybody has one voice, who did it too, but
+        // only for themselves. Three hours for that as well.
+        function votes() {
+          let entry = done()[request.resource.data.last];
+          let was = doneBefore()[request.resource.data.last];
+          let me = request.auth.uid;
+          return 'objection' in was
+            && entry.diff(was).affectedKeys().hasOnly(['objection'])
+            && entry.objection.diff(was.objection).affectedKeys()
+              .hasOnly(['votes'])
+            && entry.objection.votes.diff(was.objection.votes).affectedKeys()
+              .hasOnly([me])
+            && entry.objection.votes[me] in [true, false]
+            && (me != was.by || entry.objection.votes[me])
+            && request.time < was.objection.at + duration.value(3, 'h');
+        }
+
+        // Who did it has done it again: the three hours start over.
+        function redoes() {
+          let entry = done()[request.resource.data.last];
+          let was = doneBefore()[request.resource.data.last];
+          return 'objection' in was
+            && was.by == request.auth.uid
+            && entry.diff(was).affectedKeys().hasOnly(['objection', 'at'])
+            && !('objection' in entry)
+            && entry.at == request.time;
+        }
+
         allow read: if reads();
         allow create, update: if livesHere()
           && request.resource.data.keys().hasOnly(['last', 'done'])
           && isThisWeek()
-          && counts();
+          && (counts()
+            || (changesOne() && (objects() || votes() || redoes())));
         // Goes only together with the room.
         allow delete: if livesHere() && !existsAfter(roomPath(roomId));
       }

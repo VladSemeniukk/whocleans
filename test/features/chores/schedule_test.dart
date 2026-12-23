@@ -78,6 +78,8 @@ void main() {
         byWheel: false,
         pausedUntil: pausedUntil,
         now: at(21, 10),
+        myId: 'vlad',
+        alone: false,
       );
 
   test('a change of the points keeps the deadline', () {

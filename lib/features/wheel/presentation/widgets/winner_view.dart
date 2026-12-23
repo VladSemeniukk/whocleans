@@ -30,6 +30,7 @@ class WinnerView extends StatelessWidget {
     required this.appear,
     required this.bubble,
     required this.actions,
+    this.note,
   });
 
   final Member winner;
@@ -50,6 +51,9 @@ class WinnerView extends StatelessWidget {
   /// What the pig says.
   final String bubble;
   final List<Widget> actions;
+
+  /// Below the points: who was not in the game.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +113,14 @@ class WinnerView extends StatelessWidget {
                               ),
                               const SizedBox(height: AppSpacing.s16),
                               _points(c),
+                              if (note case final note?) ...[
+                                const SizedBox(height: AppSpacing.s12),
+                                Text(
+                                  note,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.bodyStrong,
+                                ),
+                              ],
                             ],
                           ),
                         ),

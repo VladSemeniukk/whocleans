@@ -65,7 +65,7 @@ class RoomRepositoryImpl implements RoomRepository {
     for (final (i, chore) in chores.indexed) {
       tx.set(
         ChoreDto.collection(room).doc(),
-        ChoreDto.create(chore, offset: i, myId: me.id, now: now),
+        ChoreDto.create(chore, alone: true, offset: i, myId: me.id, now: now),
       );
     }
   });

@@ -58,11 +58,26 @@ Chore _chore(
   List<String> queue = const ['vlad', 'nazar', 'oleh'],
   bool byWheel = false,
   bool asNeeded = false,
+  int points = 3,
+  (String, int)? offer,
+  String? spunFor,
 }) => Chore(
   id: id,
   title: title,
   icon: ChoreIcon.guess(title),
-  points: 3,
+  points: points,
+  offer: switch (offer) {
+    (final by, final points) => PointsOffer(points: points, by: by),
+    null => null,
+  },
+  spin: spunFor == null
+      ? null
+      : Spin(
+          dueAt: DateTime(2026, 12, day, hour).toUtc(),
+          among: ['nazar', 'vlad'],
+          winner: spunFor,
+          by: 'nazar',
+        ),
   schedule: asNeeded ? const AsNeeded() : EveryDays(2, hour * 60),
   createdBy: 'nazar',
   queue: queue,
@@ -70,14 +85,31 @@ Chore _chore(
   dueAt: asNeeded ? null : DateTime(2026, 12, day, hour).toUtc(),
 );
 
-DoneChore _done(String title, String by, int points, {int day = 23}) =>
-    DoneChore(
-      title: title,
-      icon: ChoreIcon.guess(title),
-      points: points,
-      by: by,
-      at: DateTime(2026, 12, day, 9).toUtc(),
-    );
+/// [votes]: somebody objected, the first of them.
+DoneChore _done(
+  String title,
+  String by,
+  int points, {
+  int day = 23,
+  int hour = 8,
+  Map<String, bool>? votes,
+}) => DoneChore(
+  id: '$title$by',
+  week: '2026-12-21',
+  title: title,
+  icon: ChoreIcon.guess(title),
+  points: points,
+  by: by,
+  at: DateTime(2026, 12, day, hour).toUtc(),
+  objection: votes == null
+      ? null
+      : Objection(
+          by: votes.keys.first,
+          at: DateTime(2026, 12, day, 10, 30).toUtc(),
+          text: 'У раковині лишились тарілки',
+          votes: votes,
+        ),
+);
 
 FakeBackend _busy() => FakeBackend(
   user: _signedIn,
@@ -227,7 +259,16 @@ void main() {
         await open(tester, router, Routes.newChore);
         await check(tester, '33_new_chore');
         router.pop();
-        await open(tester, router, Routes.choreDone, extra: 3);
+        await open(
+          tester,
+          router,
+          Routes.choreDone,
+          extra: (
+            points: 3,
+            countsAt: DateTime(2026, 12, 23, 15),
+            unpaid: false,
+          ),
+        );
         await check(tester, '34_chore_done', whole: true);
         router.go(Routes.home);
         await open(tester, router, Routes.wheel, extra: 'd');
@@ -238,6 +279,68 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pump(const Duration(seconds: 1));
         await check(tester, '36_winner', whole: true);
+      });
+
+      testWidgets('fair points', (tester) async {
+        final window = _chore(
+          'w',
+          'Помити вікна на кухні',
+          offer: ('nazar', 5),
+        );
+        final mine = _chore('m', 'Купити мило', offer: ('vlad', 3), points: 0);
+        final waiting = _done('Помити посуд', 'oleh', 3, hour: 10);
+        final disputed = _done(
+          'Прибрати санвузол',
+          'nazar',
+          5,
+          votes: {'oleh': false},
+        );
+        final rejected = _done(
+          'Протерти плиту',
+          'vlad',
+          3,
+          votes: {'nazar': false, 'oleh': false},
+        );
+        final spun = _chore('s', 'Винести сміття', spunFor: 'nazar');
+        final router = await start(
+          tester,
+          FakeBackend(
+            user: _signedIn,
+            profile: vlad,
+            room: roomOf([vlad, nazar, oleh]),
+            chores: [window, mine, spun],
+            done: [waiting, disputed, rejected],
+          ),
+        );
+        await check(tester, '60_home_asks');
+        router.go(Routes.chores);
+        await check(tester, '61_chores_asks');
+        await tap(tester, find.text('Винести сміття'));
+        await tap(tester, find.text(text('Змінити справу', 'Edit the chore')));
+        await check(tester, '62_edit_after_spin');
+        router.go(Routes.home);
+        await open(tester, router, Routes.offer, extra: window);
+        await check(tester, '63_offer', whole: true);
+        router.pop();
+        await open(tester, router, Routes.entry, extra: waiting);
+        await check(tester, '64_entry_waiting', whole: true);
+        await tap(tester, find.text(text('Заперечити', 'Object')));
+        await check(tester, '65_object', whole: true);
+        await tap(tester, find.text(text('Скасувати', 'Cancel')));
+        router.pop();
+        await open(tester, router, Routes.entry, extra: disputed);
+        await check(tester, '66_entry_vote');
+        router.pop();
+        await open(tester, router, Routes.entry, extra: rejected);
+        await check(tester, '67_entry_redo', whole: true);
+        router.pop();
+        await open(
+          tester,
+          router,
+          Routes.choreDone,
+          extra: (points: 0, countsAt: null, unpaid: true),
+        );
+        await check(tester, '68_done_without_points', whole: true);
       });
 
       testWidgets('quiet days', (tester) async {
