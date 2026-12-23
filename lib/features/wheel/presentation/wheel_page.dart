@@ -50,6 +50,9 @@ class WheelPage extends StatefulWidget {
   State<WheelPage> createState() => _WheelPageState();
 }
 
+/// Not around the wheel: a finger may start next to it.
+const _side = EdgeInsets.symmetric(horizontal: AppSpacing.screen);
+
 class _WheelPageState extends State<WheelPage> {
   /// On the wheel now.
   Chore? _shown;
@@ -157,18 +160,19 @@ class _WheelPageState extends State<WheelPage> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.s8,
-            AppSpacing.screen,
-            bottomGap(context),
+          padding: EdgeInsets.only(
+            top: AppSpacing.s8,
+            bottom: bottomGap(context),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: RoundBackButton(onTap: widget.onClose),
+              Padding(
+                padding: _side,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: RoundBackButton(onTap: widget.onClose),
+                ),
               ),
               if (alone)
                 _alone(room)
@@ -211,13 +215,16 @@ class _WheelPageState extends State<WheelPage> {
       maxScaleFactor: 1.2,
       child: Column(
         children: [
-          Text(
-            title.toUpperCase(),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.hero.copyWith(
-              fontSize: title.length > 20 ? 34 : 44,
+          Padding(
+            padding: _side,
+            child: Text(
+              title.toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.hero.copyWith(
+                fontSize: title.length > 20 ? 34 : 44,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.s12),
@@ -234,19 +241,23 @@ class _WheelPageState extends State<WheelPage> {
             child: Padding(
               padding: const EdgeInsets.only(top: 32, bottom: AppSpacing.s12),
               child: LayoutBuilder(
-                builder: (context, box) => Center(
-                  child: SpinningWheel(
-                    members: among,
-                    size: min(326, box.biggest.shortestSide),
-                    onSpin: spinning ? null : spin,
-                    onStopped: () => setState(() => _stopped = true),
+                builder: (context, box) => SpinningWheel(
+                  members: among,
+                  size: min(
+                    326,
+                    min(box.maxWidth - _side.horizontal, box.maxHeight),
                   ),
+                  lesson: !state.learned,
+                  onSpin: spinning ? null : spin,
+                  onSwiped: context.read<WheelCubit>().learn,
+                  onStopped: () => setState(() => _stopped = true),
                 ),
               ),
             ),
           ),
-          SizedBox(
+          Container(
             height: 172,
+            padding: _side,
             child: Stack(
               children: [
                 Positioned(
@@ -258,7 +269,9 @@ class _WheelPageState extends State<WheelPage> {
                     text:
                         (spinning
                                 ? LocaleKeys.wheel_spinning
-                                : LocaleKeys.wheel_bubble)
+                                : state.learned
+                                ? LocaleKeys.wheel_bubble
+                                : LocaleKeys.wheel_lesson)
                             .tr(),
                     size: 130,
                   ),
@@ -322,6 +335,7 @@ class _WheelPageState extends State<WheelPage> {
 
   Widget _alone(Room room) => Expanded(
     child: SingleChildScrollView(
+      padding: _side,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -347,6 +361,7 @@ class _Empty extends StatelessWidget {
     final c = context.colors;
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
+        padding: _side,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Column(

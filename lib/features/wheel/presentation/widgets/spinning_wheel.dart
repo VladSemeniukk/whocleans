@@ -16,12 +16,17 @@ import 'wheel_disc.dart';
 /// The wheel under a finger. A swipe spins it, and so does [WheelCubit] when
 /// it starts on its own. It turns until the result comes, then slows down to
 /// the winner.
+///
+/// It fills its parent, so that the finger may also start next to the wheel,
+/// where the hoof of the hint is.
 class SpinningWheel extends StatefulWidget {
   const SpinningWheel({
     super.key,
     required this.members,
     required this.size,
+    required this.lesson,
     required this.onSpin,
+    required this.onSwiped,
     required this.onStopped,
   });
 
@@ -29,8 +34,14 @@ class SpinningWheel extends StatefulWidget {
   final List<Member> members;
   final double size;
 
+  /// Shows how to swipe: the hoof turns the wheel a few times.
+  final bool lesson;
+
   /// `null` when it only shows.
   final VoidCallback? onSpin;
+
+  /// A swipe was fast enough to spin it.
+  final VoidCallback onSwiped;
 
   /// It stands at the winner.
   final VoidCallback onStopped;
@@ -40,8 +51,15 @@ class SpinningWheel extends StatefulWidget {
 }
 
 class _SpinningWheelState extends State<SpinningWheel>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _angle = AnimationController.unbounded(vsync: this);
+
+  /// One swipe of the hoof in the lesson.
+  late final _demo = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  )..addListener(_turnByHoof);
+  double _demoTurn = 0;
   final _random = Random();
 
   /// Radians a second, negative for counterclockwise. A swipe changes it.
@@ -54,13 +72,49 @@ class _SpinningWheelState extends State<SpinningWheel>
   static const _slope = 2.84;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _teach();
+    });
+  }
+
+  @override
   void dispose() {
+    _demo.dispose();
     _angle.dispose();
     super.dispose();
   }
 
-  Offset _fromCenter(Offset local) =>
-      local - Offset(widget.size, widget.size) / 2;
+  void _teach() {
+    if (!widget.lesson ||
+        widget.onSpin == null ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    _demoTurn = 0;
+    unawaited(_demo.repeat(count: 3).orCancel.catchError((Object _) {}));
+  }
+
+  void _stopTeaching() {
+    // The hoof goes back to where the arrow starts.
+    if (_demo.isAnimating) _demo.value = 0;
+  }
+
+  void _turnByHoof() {
+    if (!_demo.isAnimating) return;
+    final turn = SwipeLesson.turn(_demo.value);
+    // Each swipe goes on from where the last one left the wheel.
+    if (turn >= _demoTurn) _angle.value += turn - _demoTurn;
+    _demoTurn = turn;
+  }
+
+  Offset _fromCenter(Offset local) => local - context.size!.center(Offset.zero);
+
+  void _touch(DragStartDetails _) {
+    _stopTeaching();
+    _angle.stop();
+  }
 
   void _drag(DragUpdateDetails details) {
     final to = _fromCenter(details.localPosition);
@@ -74,14 +128,16 @@ class _SpinningWheelState extends State<SpinningWheel>
   void _letGo(DragEndDetails details) {
     final at = _fromCenter(details.localPosition);
     final swipe = details.velocity.pixelsPerSecond;
-    if (at.distanceSquared < 1) return;
+    if (at.distanceSquared < 1) return _teach();
     final speed = (at.dx * swipe.dy - at.dy * swipe.dx) / at.distanceSquared;
-    if (speed.abs() < _minSwipe) return;
+    if (speed.abs() < _minSwipe) return _teach();
     _speed = speed.sign * speed.abs().clamp(8, 20);
     widget.onSpin?.call();
+    widget.onSwiped();
   }
 
   void _follow(WheelState state) {
+    _stopTeaching();
     switch (state.status) {
       case WheelStatus.spinning:
         if (MediaQuery.disableAnimationsOf(context)) return;
@@ -149,19 +205,35 @@ class _SpinningWheelState extends State<SpinningWheel>
           height: 165 * unit,
         ),
       ),
-      Positioned(
-        left: 305.6 * unit,
-        top: 203.9 * unit,
-        child: Container(
-          width: 56 * unit,
-          height: 56 * unit,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: context.colors.accentOrange.withValues(alpha: 0.25),
-          ),
-          child: ThemedSvg(Assets.icons.wheel.hoof, size: 40 * unit),
-        ),
+      AnimatedBuilder(
+        animation: _demo,
+        child: ThemedSvg(Assets.icons.wheel.hoof, size: 40 * unit),
+        builder: (context, hoof) {
+          final t = _demo.value;
+          final press = SwipeLesson.press(t);
+          final at =
+              const Offset(163, 163) +
+              Offset.fromDirection(SwipeLesson.at(t), 184);
+          return Positioned(
+            left: (at.dx - 28) * unit,
+            top: (at.dy - 28) * unit,
+            child: Opacity(
+              opacity: SwipeLesson.opacity(t),
+              child: Container(
+                width: 56 * unit,
+                height: 56 * unit,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.colors.accentOrange.withValues(
+                    alpha: 0.25 + 0.45 * press,
+                  ),
+                ),
+                child: Transform.scale(scale: 1 - 0.18 * press, child: hoof),
+              ),
+            ),
+          );
+        },
       ),
     ];
   }
@@ -175,21 +247,62 @@ class _SpinningWheelState extends State<SpinningWheel>
     }),
     child: ExcludeSemantics(
       child: GestureDetector(
-        onPanStart: widget.onSpin == null ? null : (_) => _angle.stop(),
+        behavior: HitTestBehavior.opaque,
+        onPanStart: widget.onSpin == null ? null : _touch,
         onPanUpdate: widget.onSpin == null ? null : _drag,
         onPanEnd: widget.onSpin == null ? null : _letGo,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            WheelDisc(
-              members: widget.members,
-              angle: _angle,
-              size: widget.size,
-            ),
-            if (widget.onSpin != null) ..._hint(context),
-          ],
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              WheelDisc(
+                members: widget.members,
+                angle: _angle,
+                size: widget.size,
+              ),
+              if (widget.onSpin != null) ..._hint(context),
+            ],
+          ),
         ),
       ),
     ),
   );
+}
+
+/// The hoof in the lesson at the moment t, from 0 to 1: it presses, pulls
+/// the wheel along the arrow, lets go, and the wheel runs on.
+abstract final class SwipeLesson {
+  static const _pressed = 0.22;
+  static const _released = 0.5;
+  static const _stopped = 0.95;
+
+  /// The ends of the arrow from Figma, clockwise from the right.
+  static const _start = 22 * pi / 180;
+  static const _way = 54 * pi / 180;
+
+  static double _part(double t, double from, double to) =>
+      ((t - from) / (to - from)).clamp(0, 1);
+
+  /// Faster and faster, as a swipe goes.
+  static double _pull(double t) {
+    final part = _part(t, _pressed, _released);
+    return _way * part * part;
+  }
+
+  static double at(double t) => t > 0.75 ? _start : _start + _pull(t);
+
+  static double press(double t) =>
+      _part(t, 0.1, _pressed) * (1 - _part(t, _released, 0.56));
+
+  static double opacity(double t) =>
+      t < 0.75 ? 1 - _part(t, _released, 0.62) : _part(t, 0.88, 1);
+
+  /// How far the wheel has gone.
+  static double turn(double t) {
+    // Runs on at the speed of the hoof.
+    const onward =
+        2 * _way / (_released - _pressed) * (_stopped - _released) / 3;
+    final part = 1 - _part(t, _released, _stopped);
+    return _pull(t) + onward * (1 - part * part * part);
+  }
 }

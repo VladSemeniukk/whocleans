@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../chores/domain/entities/chore.dart';
 import '../domain/usecases/spin_wheel_use_case.dart';
+import '../domain/wheel_lesson.dart';
 
 part 'wheel_cubit.freezed.dart';
 
@@ -26,21 +29,35 @@ abstract class WheelState with _$WheelState {
     Chore? chore,
     Spin? spin,
     Failure? failure,
+
+    /// The user has spun it with a swipe before.
+    @Default(false) bool learned,
   }) = _WheelState;
 }
 
 class WheelCubit extends Cubit<WheelState> {
-  WheelCubit(this._spin, {String? choreId})
-    : super(WheelState(choreId: choreId));
+  WheelCubit(this._spin, this._lesson, {String? choreId})
+    : super(WheelState(choreId: choreId, learned: _lesson.learned));
 
   final SpinWheelUseCase _spin;
+  final WheelLesson _lesson;
 
   bool get _busy =>
       state.status == WheelStatus.spinning ||
       state.status == WheelStatus.decided;
 
   void choose({required String choreId, required Set<String> excluded}) {
-    if (!_busy) emit(WheelState(choreId: choreId, excluded: excluded));
+    if (_busy) return;
+    emit(
+      WheelState(choreId: choreId, excluded: excluded, learned: state.learned),
+    );
+  }
+
+  /// A swipe worked: no need to show it again.
+  void learn() {
+    if (state.learned) return;
+    emit(state.copyWith(learned: true));
+    unawaited(_lesson.finish());
   }
 
   Future<void> spin({
