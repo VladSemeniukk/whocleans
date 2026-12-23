@@ -109,6 +109,30 @@ class ChoreDraft extends Equatable {
   ];
 }
 
+/// The points somebody wants for a chore. They count once a neighbour
+/// agrees: nobody gives points to themselves.
+class PointsOffer extends Equatable {
+  const PointsOffer({required this.points, required this.by});
+
+  final int points;
+  final String by;
+
+  @override
+  List<Object?> get props => [points, by];
+}
+
+/// How many times a chore was done on the [day] it was last done.
+class Tally extends Equatable {
+  const Tally({required this.day, required this.count});
+
+  /// Local, `2026-12-23`.
+  final String day;
+  final int count;
+
+  @override
+  List<Object?> get props => [day, count];
+}
+
 class LastDone extends Equatable {
   const LastDone({required this.by, required this.at});
 
@@ -159,11 +183,16 @@ class Chore extends Equatable {
     this.spin,
     this.pausedUntil,
     this.lastDone,
+    this.offer,
+    this.tally,
   });
 
   final String id;
   final String title;
   final ChoreIcon icon;
+
+  /// What it gives now: 0 for a new chore until a neighbour agrees to
+  /// [offer]. For the screen see [shownPoints].
   final int points;
   final Schedule schedule;
   final String createdBy;
@@ -190,6 +219,41 @@ class Chore extends Equatable {
   final Spin? spin;
   final DateTime? pausedUntil;
   final LastDone? lastDone;
+
+  /// Waits for a neighbour, in place of [points].
+  final PointsOffer? offer;
+  final Tally? tally;
+
+  /// Whether none of its points were agreed to yet.
+  bool get isUnpaid => points == 0;
+
+  int get shownPoints => isUnpaid ? offer?.points ?? 0 : points;
+
+  /// How many times a day it gives points. The security rules count too.
+  int get dailyLimit => schedule is AsNeeded ? 3 : 1;
+
+  /// [tally] once it is done at [now], local.
+  Tally tallyAt(DateTime now) {
+    final day = dayId(now);
+    return Tally(
+      day: day,
+      count: switch (tally) {
+        Tally(day: final last, :final count) when last == day => count + 1,
+        _ => 1,
+      },
+    );
+  }
+
+  /// What doing it at [now] gives. Moving the time of a chore must not make
+  /// more points, so past [dailyLimit] there are none.
+  int rewardAt(DateTime now) {
+    final counts = switch (schedule) {
+      // It goes when it is done, and its tally with it.
+      Once() => lastDone == null || now.difference(lastDone!.at).inHours >= 12,
+      _ => tallyAt(now).count <= dailyLimit,
+    };
+    return counts ? points : 0;
+  }
 
   /// The queue of those who live here now ([members], in the order they
   /// came). Nothing is written when somebody joins or leaves:
@@ -248,8 +312,9 @@ class Chore extends Equatable {
 
   bool isPaused(DateTime now) => pausedUntil?.isAfter(now) ?? false;
 
-  /// This chore with the changes of a neighbour. The deadline moves only if
-  /// the schedule or the pause did.
+  /// This chore with the changes of [myId]. The deadline moves only if the
+  /// schedule or the pause did. More points than now are an [offer], unless
+  /// they live [alone].
   Chore edited({
     required String title,
     required ChoreIcon icon,
@@ -259,14 +324,24 @@ class Chore extends Equatable {
     required bool byWheel,
     required DateTime? pausedUntil,
     required DateTime now,
+    required String myId,
+    required bool alone,
   }) {
+    final samePoints = points == shownPoints;
+    final offers = !samePoints && !alone && points > this.points;
     final moves = schedule != this.schedule || pausedUntil != this.pausedUntil;
     final paused = pausedUntil != null && pausedUntil.isAfter(now);
     return Chore(
       id: id,
       title: title,
       icon: icon,
-      points: points,
+      points: samePoints || offers ? this.points : points,
+      offer: samePoints
+          ? offer
+          : offers
+          ? PointsOffer(points: points, by: myId)
+          : null,
+      tally: tally,
       schedule: schedule,
       createdBy: createdBy,
       dueAt: moves
@@ -303,5 +378,13 @@ class Chore extends Equatable {
     spin,
     pausedUntil,
     lastDone,
+    offer,
+    tally,
   ];
 }
+
+/// The name of a day in the database: `2026-12-23`.
+String dayId(DateTime day) =>
+    '${day.year}'
+    '-${'${day.month}'.padLeft(2, '0')}'
+    '-${'${day.day}'.padLeft(2, '0')}';

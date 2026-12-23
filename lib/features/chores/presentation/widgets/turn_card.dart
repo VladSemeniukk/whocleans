@@ -100,12 +100,18 @@ class TurnCard extends StatelessWidget {
       ),
       child: ChoreCard(
         title: turn.chore.title,
-        details: _mine && !late && !turn.spun
+        details: _mine && !late && !turn.spun && !turn.chore.isUnpaid
             ? due
             : [
                 ChoreText.who(turn, board.myId),
-                if (turn.spun) LocaleKeys.wheel_byWheel.tr(),
+                if (turn.spun) ...[
+                  LocaleKeys.wheel_byWheel.tr(),
+                  if (board.leftOut(turn.chore) case final out
+                      when out.isNotEmpty)
+                    LocaleKeys.fair_without.tr(args: [ChoreText.names(out)]),
+                ],
                 due,
+                if (turn.chore.isUnpaid) LocaleKeys.fair_pending.tr(),
               ].join(' · '),
         look: late ? ChoreCardLook.late : ChoreCardLook.plain,
         leading: TurnAvatar(turn),
@@ -114,7 +120,7 @@ class TurnCard extends StatelessWidget {
                 dimension: 22,
                 child: CircularProgressIndicator(strokeWidth: 3),
               )
-            : PointsBadge(turn.chore.points),
+            : PointsBadge(turn.chore.shownPoints, pending: turn.chore.isUnpaid),
         onTap: running ? null : () => unawaited(_ask(context)),
       ),
     );
@@ -134,12 +140,18 @@ class TurnAvatar extends StatelessWidget {
   };
 }
 
-/// A chore somebody did today.
+/// A chore somebody did lately, and whether it counts already.
 class DoneCard extends StatelessWidget {
-  const DoneCard(this.entry, {super.key, required this.board});
+  const DoneCard(
+    this.entry, {
+    super.key,
+    required this.board,
+    required this.onTap,
+  });
 
   final DoneChore entry;
   final ChoreBoard board;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -147,13 +159,33 @@ class DoneCard extends StatelessWidget {
     final name = entry.by == board.myId
         ? LocaleKeys.chores_you.tr()
         : member?.name;
-    final counted = LocaleKeys.chores_counted.tr();
+    final status = board.statusOf(entry);
+    final state = switch (status) {
+      DoneStatus.waiting => LocaleKeys.fair_waiting.tr(
+        args: [ChoreText.clock(entry.countsAt)],
+      ),
+      DoneStatus.disputed => LocaleKeys.fair_disputed.tr(
+        args: [ChoreText.clock(entry.objection!.closesAt)],
+      ),
+      DoneStatus.counted => LocaleKeys.chores_counted.tr(),
+      DoneStatus.rejected => LocaleKeys.fair_rejected.tr(),
+    };
     return ChoreCard(
       title: entry.title,
-      details: name == null ? counted : '$name · $counted',
-      look: ChoreCardLook.done,
+      details: name == null ? state : '$name · $state',
+      look: switch (status) {
+        DoneStatus.waiting => ChoreCardLook.waiting,
+        DoneStatus.counted => ChoreCardLook.done,
+        DoneStatus.disputed => ChoreCardLook.mine,
+        DoneStatus.rejected => ChoreCardLook.late,
+      },
       leading: member == null ? null : PigAvatar(member.pig, size: 40),
-      trailing: PointsBadge(entry.points, done: true),
+      trailing: PointsBadge(
+        entry.points,
+        done: status == DoneStatus.counted,
+        pending: status != DoneStatus.counted,
+      ),
+      onTap: onTap,
     );
   }
 }

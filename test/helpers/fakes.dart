@@ -183,11 +183,17 @@ class _FakeRooms implements RoomRepository {
   }
 }
 
-Chore _choreOf(ChoreDraft draft, int offset, String myId) => Chore(
+Chore _choreOf(
+  ChoreDraft draft,
+  int offset,
+  String myId, {
+  bool alone = true,
+}) => Chore(
   id: 'chore$offset',
   title: draft.title,
   icon: draft.icon,
-  points: draft.points,
+  points: alone ? draft.points : 0,
+  offer: alone ? null : PointsOffer(points: draft.points, by: myId),
   schedule: draft.schedule,
   createdBy: myId,
   dueAt: draft.firstDue(DateTime.now()),
@@ -224,7 +230,14 @@ class _FakeChores implements ChoreRepository {
     required String myId,
   }) async {
     _backend
-      ..chores.add(_choreOf(draft, offset, myId))
+      ..chores.add(
+        _choreOf(
+          draft,
+          offset,
+          myId,
+          alone: _backend.rooms[roomId]!.members.length == 1,
+        ),
+      )
       ..changed();
     return const Ok(null);
   }
@@ -248,20 +261,23 @@ class _FakeChores implements ChoreRepository {
   }
 
   @override
-  Future<Result<void>> complete({
+  Future<Result<int>> complete({
     required String roomId,
     required Chore chore,
     required String userId,
   }) async {
     final now = DateTime.now();
+    final points = chore.rewardAt(now);
     final members = [
       for (final member in _backend.rooms[roomId]!.members) member.id,
     ];
     _backend.done.add(
       DoneChore(
+        id: '${chore.id}_${chore.dueAt?.millisecondsSinceEpoch}',
+        week: dayId(weekStart(now)),
         title: chore.title,
         icon: chore.icon,
-        points: chore.points,
+        points: points,
         by: userId,
         at: now.toUtc(),
       ),
@@ -275,9 +291,10 @@ class _FakeChores implements ChoreRepository {
               dueAt: chore.dueAfter(now),
               queue: chore.queueAfter(userId, members),
               lastDone: LastDone(by: userId, at: now.toUtc()),
+              tally: chore.tallyAt(now),
             ),
     );
-    return const Ok(null);
+    return Ok(points);
   }
 
   @override
@@ -316,17 +333,96 @@ class _FakeChores implements ChoreRepository {
     return Ok(spin);
   }
 
+  @override
+  Future<Result<void>> answerOffer({
+    required String roomId,
+    required Chore chore,
+    required bool agree,
+  }) async {
+    _replace(
+      chore.id,
+      (chore) => _with(
+        chore,
+        dueAt: chore.dueAt,
+        queue: chore.queue,
+        lastDone: chore.lastDone,
+        answered: agree ? chore.offer!.points : chore.points,
+      ),
+    );
+    return const Ok(null);
+  }
+
+  Future<Result<void>> _changeEntry(
+    DoneChore entry, {
+    DateTime? at,
+    Objection? objection,
+  }) async {
+    final i = _backend.done.indexWhere((it) => it.id == entry.id);
+    _backend.done[i] = DoneChore(
+      id: entry.id,
+      week: entry.week,
+      title: entry.title,
+      icon: entry.icon,
+      points: entry.points,
+      by: entry.by,
+      at: at ?? entry.at,
+      objection: objection,
+    );
+    _backend.changed();
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> object({
+    required String roomId,
+    required DoneChore entry,
+    required String userId,
+    required String text,
+  }) => _changeEntry(
+    entry,
+    objection: Objection(
+      by: userId,
+      at: DateTime.now().toUtc(),
+      text: text,
+      votes: {userId: false},
+    ),
+  );
+
+  @override
+  Future<Result<void>> vote({
+    required String roomId,
+    required DoneChore entry,
+    required String userId,
+    required bool counts,
+  }) => _changeEntry(
+    entry,
+    objection: Objection(
+      by: entry.objection!.by,
+      at: entry.objection!.at,
+      text: entry.objection!.text,
+      votes: {...entry.objection!.votes, userId: counts},
+    ),
+  );
+
+  @override
+  Future<Result<void>> redo({
+    required String roomId,
+    required DoneChore entry,
+  }) => _changeEntry(entry, at: DateTime.now().toUtc());
+
   Chore _with(
     Chore chore, {
     required DateTime? dueAt,
     required List<String> queue,
     required LastDone? lastDone,
     Spin? spin,
+    Tally? tally,
+    int? answered,
   }) => Chore(
     id: chore.id,
     title: chore.title,
     icon: chore.icon,
-    points: chore.points,
+    points: answered ?? chore.points,
     schedule: chore.schedule,
     createdBy: chore.createdBy,
     dueAt: dueAt,
@@ -337,5 +433,7 @@ class _FakeChores implements ChoreRepository {
     spin: spin ?? chore.spin,
     pausedUntil: chore.pausedUntil,
     lastDone: lastDone,
+    offer: answered == null ? chore.offer : null,
+    tally: tally ?? chore.tally,
   );
 }

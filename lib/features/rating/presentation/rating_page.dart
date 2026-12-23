@@ -51,7 +51,7 @@ class RatingPage extends StatelessWidget {
   );
 
   Widget _week(BuildContext context, ChoreBoard board) {
-    final scores = ratingOf(board.members, board.done);
+    final scores = ratingOf(board.members, board.done, board.now);
     final fresh = scores.first.points == 0;
     final daysLeft = DateTime.daysPerWeek + 1 - board.now.weekday;
     return Column(
@@ -67,6 +67,16 @@ class RatingPage extends StatelessWidget {
             color: context.colors.textSecondary,
           ),
         ),
+        if (board.waitingPoints > 0) ...[
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            LocaleKeys.fair_ratingWaiting.tr(args: ['${board.waitingPoints}']),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.label.copyWith(
+              color: context.colors.accentTertiary,
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.s32),
         if (fresh) ...[
           Podium(const [], bubble: LocaleKeys.rating_freshBubble.tr()),

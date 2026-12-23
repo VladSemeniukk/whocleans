@@ -65,10 +65,12 @@ class MyTurnCard extends StatelessWidget {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              PointsText('+${turn.chore.points}', style: details),
+              PointsText('+${turn.chore.shownPoints}', style: details),
               Text(' · ${ChoreText.due(turn, board.now)}', style: details),
             ],
           ),
+          if (ChoreText.unpaid(turn.chore, board.now) case final note?)
+            Text(note, style: details.weight(FontWeight.w700)),
           const SizedBox(height: 2),
           AppButton(
             label: LocaleKeys.chores_complete.tr(),

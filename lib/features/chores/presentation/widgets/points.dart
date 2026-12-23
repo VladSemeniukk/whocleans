@@ -31,12 +31,19 @@ class PointsText extends StatelessWidget {
   );
 }
 
-/// The yellow label with the points of a chore; turquoise once it is done.
+/// The yellow label with the points of a chore; turquoise once it is done,
+/// grey while they do not count.
 class PointsBadge extends StatelessWidget {
-  const PointsBadge(this.points, {super.key, this.done = false});
+  const PointsBadge(
+    this.points, {
+    super.key,
+    this.done = false,
+    this.pending = false,
+  });
 
   final int points;
   final bool done;
+  final bool pending;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +54,11 @@ class PointsBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: done ? c.accentSecondarySoft : c.accentHighlight,
+          color: pending
+              ? c.bgMuted
+              : done
+              ? c.accentSecondarySoft
+              : c.accentHighlight,
           borderRadius: BorderRadius.circular(11),
         ),
         child: PointsText(

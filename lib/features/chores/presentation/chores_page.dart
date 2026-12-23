@@ -10,6 +10,7 @@ import '../../../core/ui/widgets/pressable.dart';
 import '../../../core/ui/widgets/segments.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../domain/entities/chore.dart';
+import '../domain/entities/done_chore.dart';
 import 'edit/edit_chore_sheet.dart';
 import 'save_chore_cubit.dart';
 import 'tabs/all_tab.dart';
@@ -28,13 +29,17 @@ class ChoresPage extends StatefulWidget {
     required this.onAdd,
     required this.onCompleted,
     required this.onWheel,
+    required this.onOffer,
+    required this.onEntry,
     required this.newSaveCubit,
   });
 
   final String myId;
   final VoidCallback onAdd;
-  final void Function(int points) onCompleted;
+  final void Function(Completion completion) onCompleted;
   final void Function(Chore chore) onWheel;
+  final void Function(Chore chore) onOffer;
+  final void Function(DoneChore entry) onEntry;
 
   /// One for each time the sheet of a chore opens.
   final SaveChoreCubit Function() newSaveCubit;
@@ -95,6 +100,8 @@ class _ChoresPageState extends State<ChoresPage> {
                   roomId: room.id,
                   onAdd: widget.onAdd,
                   onWheel: widget.onWheel,
+                  onOffer: widget.onOffer,
+                  onEntry: widget.onEntry,
                   onEdit: (chore) => unawaited(
                     showEditChoreSheet(
                       context,

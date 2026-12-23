@@ -10,8 +10,10 @@ import '../../../core/ui/widgets/pressable.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../../chores/domain/chore_board.dart';
 import '../../chores/domain/entities/chore.dart';
+import '../../chores/domain/entities/done_chore.dart';
 import '../../chores/presentation/edit/edit_chore_sheet.dart';
 import '../../chores/presentation/save_chore_cubit.dart';
+import '../../chores/presentation/widgets/asks.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
 import '../../chores/presentation/widgets/chore_card.dart';
 import '../../chores/presentation/widgets/chore_icon_tile.dart';
@@ -39,6 +41,8 @@ class HomePage extends StatelessWidget {
     required this.onAdd,
     required this.onCompleted,
     required this.onWheel,
+    required this.onOffer,
+    required this.onEntry,
     required this.newSaveCubit,
   });
 
@@ -46,8 +50,10 @@ class HomePage extends StatelessWidget {
   final VoidCallback onRoom;
   final VoidCallback onChores;
   final VoidCallback onAdd;
-  final void Function(int points) onCompleted;
+  final void Function(Completion completion) onCompleted;
   final void Function(Chore chore) onWheel;
+  final void Function(Chore chore) onOffer;
+  final void Function(DoneChore entry) onEntry;
 
   /// One for each time the sheet of a chore opens.
   final SaveChoreCubit Function() newSaveCubit;
@@ -135,6 +141,10 @@ class HomePage extends StatelessWidget {
           MyTurnCard(my, board: board, roomId: room.id),
           const SizedBox(height: 6),
         ],
+        if (board.hasAsks) ...[
+          Asks(board, onOffer: onOffer, onEntry: onEntry),
+          const SizedBox(height: 6),
+        ],
         if (week) ...[
           Text(
             LocaleKeys.home_onDuty.tr(),
@@ -184,7 +194,7 @@ class HomePage extends StatelessWidget {
                 ChoreText.due(turn, board.now),
               ].join(' · '),
               leading: ChoreIconTile(turn.chore.icon, size: 40),
-              trailing: PointsText('+${turn.chore.points}'),
+              trailing: PointsText('+${turn.chore.shownPoints}'),
             ),
         ],
       ],

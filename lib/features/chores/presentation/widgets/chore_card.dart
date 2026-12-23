@@ -5,7 +5,8 @@ import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/pressable.dart';
 
-enum ChoreCardLook { plain, late, done, mine }
+/// [waiting]: done, but not counted yet.
+enum ChoreCardLook { plain, late, waiting, done, mine }
 
 /// One row of every list of chores: something on the left, the title with the
 /// details, something on the right.
@@ -60,7 +61,9 @@ class ChoreCard extends StatelessWidget {
                 Text(
                   title,
                   style: AppTextStyles.bodyStrong.copyWith(
-                    decoration: done ? TextDecoration.lineThrough : null,
+                    decoration: done || look == ChoreCardLook.waiting
+                        ? TextDecoration.lineThrough
+                        : null,
                     decorationThickness: 2,
                   ),
                 ),

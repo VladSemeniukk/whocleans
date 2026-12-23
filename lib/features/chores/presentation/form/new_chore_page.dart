@@ -197,6 +197,14 @@ class _NewChorePageState extends State<NewChorePage> {
           onChanged: (points) => setState(() => _points = points),
         ),
         if (widget.members.length > 1) ...[
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            LocaleKeys.fair_needsConsent.tr(),
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              color: c.textSecondary,
+            ),
+          ),
           const SizedBox(height: AppSpacing.s16),
           _label(LocaleKeys.choreForm_who.tr()),
           PerformerPicker(

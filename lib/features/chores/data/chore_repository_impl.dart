@@ -21,6 +21,9 @@ class ChoreRepositoryImpl implements ChoreRepository {
   DocumentReference<Map<String, dynamic>> _chore(String roomId, String id) =>
       ChoreDto.collection(_room(roomId)).doc(id);
 
+  DocumentReference<Map<String, dynamic>> _week(String roomId, String week) =>
+      WeekDto.collection(_room(roomId)).doc(week);
+
   @override
   Stream<Result<List<Chore>>> watch(String roomId) => firebaseStream(
     ChoreDto.collection(_room(roomId))
@@ -36,10 +39,10 @@ class ChoreRepositoryImpl implements ChoreRepository {
   @override
   Stream<Result<List<DoneChore>>> watchDone(String roomId, DateTime monday) =>
       firebaseStream(
-        WeekDto.collection(_room(roomId))
-            .doc(WeekDto.id(monday))
-            .snapshots()
-            .map((week) => WeekDto.parse(week.data())),
+        _week(
+          roomId,
+          dayId(monday),
+        ).snapshots().map((week) => WeekDto.parse(week.id, week.data())),
       );
 
   // Each write below is a transaction, also with one document in it: without
@@ -52,9 +55,16 @@ class ChoreRepositoryImpl implements ChoreRepository {
     required int offset,
     required String myId,
   }) => _transaction((tx) async {
+    final room = (await tx.get(_room(roomId))).data()!;
     tx.set(
       ChoreDto.collection(_room(roomId)).doc(),
-      ChoreDto.create(draft, offset: offset, myId: myId, now: DateTime.now()),
+      ChoreDto.create(
+        draft,
+        alone: _memberIds(room).length == 1,
+        offset: offset,
+        myId: myId,
+        now: DateTime.now(),
+      ),
     );
     return true;
   });
@@ -74,16 +84,17 @@ class ChoreRepositoryImpl implements ChoreRepository {
       });
 
   @override
-  Future<Result<void>> complete({
+  Future<Result<int>> complete({
     required String roomId,
     required Chore chore,
     required String userId,
-  }) => _transaction((tx) async {
+  }) => _answer((tx) async {
     final now = DateTime.now();
     final ref = _chore(roomId, chore.id);
     final current = _parse(await tx.get(ref));
     // Somebody was faster: the chore is already waiting for its next time.
-    if (current == null || current.dueAt != chore.dueAt) return false;
+    if (current == null || current.dueAt != chore.dueAt) return null;
+    final points = current.rewardAt(now);
     final room = (await tx.get(_room(roomId))).data()!;
     if (current.schedule is Once) {
       tx.delete(ref);
@@ -94,15 +105,16 @@ class ChoreRepositoryImpl implements ChoreRepository {
           userId: userId,
           queue: current.queueAfter(userId, _memberIds(room)),
           dueAt: current.dueAfter(now),
+          tally: current.tallyAt(now),
         ),
       );
     }
     tx.set(
-      WeekDto.collection(_room(roomId)).doc(WeekDto.id(weekStart(now))),
-      WeekDto.add(current, userId: userId),
+      _week(roomId, dayId(weekStart(now))),
+      WeekDto.add(current, userId: userId, points: points),
       SetOptions(merge: true),
     );
-    return true;
+    return points;
   });
 
   @override
@@ -147,18 +159,89 @@ class ChoreRepositoryImpl implements ChoreRepository {
     };
   }
 
+  @override
+  Future<Result<void>> answerOffer({
+    required String roomId,
+    required Chore chore,
+    required bool agree,
+  }) => _transaction((tx) async {
+    final ref = _chore(roomId, chore.id);
+    final offer = _parse(await tx.get(ref))?.offer;
+    // It is about the points on the screen, not about newer ones.
+    if (offer == null || offer != chore.offer) return false;
+    tx.update(ref, ChoreDto.answerOffer(points: agree ? offer.points : null));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> object({
+    required String roomId,
+    required DoneChore entry,
+    required String userId,
+    required String text,
+  }) => _transaction((tx) async {
+    final ref = _week(roomId, entry.week);
+    if ((await _entry(tx, ref, entry))?.objection != null) return false;
+    tx.update(ref, WeekDto.object(entry, userId: userId, text: text));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> vote({
+    required String roomId,
+    required DoneChore entry,
+    required String userId,
+    required bool counts,
+  }) => _transaction((tx) async {
+    final ref = _week(roomId, entry.week);
+    // Done again since, or another objection.
+    if ((await _entry(tx, ref, entry))?.objection?.at != entry.objection?.at) {
+      return false;
+    }
+    tx.update(ref, WeekDto.vote(entry, userId: userId, counts: counts));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> redo({
+    required String roomId,
+    required DoneChore entry,
+  }) => _transaction((tx) async {
+    final ref = _week(roomId, entry.week);
+    if ((await _entry(tx, ref, entry))?.objection == null) return false;
+    tx.update(ref, WeekDto.redo(entry));
+    return true;
+  });
+
+  /// [entry] as it is now.
+  static Future<DoneChore?> _entry(
+    Transaction tx,
+    DocumentReference<Map<String, dynamic>> week,
+    DoneChore entry,
+  ) async => WeekDto.parse(
+    entry.week,
+    (await tx.get(week)).data(),
+  ).where((it) => it.id == entry.id).firstOrNull;
+
   /// [body] gives `false` when somebody was faster and there is nothing to
-  /// write. It must not throw for that: on iOS the plugin loses exceptions of
-  /// the body on the way back.
+  /// write.
   Future<Result<void>> _transaction(
     Future<bool> Function(Transaction tx) body,
+  ) => _answer((tx) async => await body(tx) ? true : null);
+
+  /// The same with something to tell; `null` when somebody was faster. [body]
+  /// must not throw for that: on iOS the plugin loses exceptions of the body
+  /// on the way back.
+  Future<Result<T>> _answer<T extends Object>(
+    Future<T?> Function(Transaction tx) body,
   ) async {
     final result = await firebaseCall(
-      () => _db.runTransaction(body, timeout: transactionTimeout),
+      () => _db.runTransaction<T?>(body, timeout: transactionTimeout),
     );
     return switch (result) {
-      Ok(value: false) => const Err(ConflictFailure()),
-      _ => result,
+      Ok(value: final value?) => Ok(value),
+      Ok() => const Err(ConflictFailure()),
+      Err(:final failure) => Err(failure),
     };
   }
 

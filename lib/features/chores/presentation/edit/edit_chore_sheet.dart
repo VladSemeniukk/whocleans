@@ -61,7 +61,10 @@ class _EditChoreSheet extends StatefulWidget {
 class _EditChoreSheetState extends State<_EditChoreSheet> {
   late final _title = TextEditingController(text: widget.chore.title);
   late var _icon = widget.chore.icon;
-  late var _points = widget.chore.points;
+  late var _points = widget.chore.shownPoints;
+
+  /// The wheel has decided about this time, so it stays.
+  late final _locked = widget.board.decisionOf(widget.chore) != null;
   late var _schedule = widget.chore.schedule;
   late Performer _performer = (
     assigneeId: widget.chore.assigneeId,
@@ -99,6 +102,8 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
         // An old pause left as it was does not move the deadline.
         pausedUntil: _pause == _oldPause ? widget.chore.pausedUntil : _pause,
         now: DateTime.now(),
+        myId: widget.board.myId,
+        alone: widget.board.alone,
       ),
     ),
   );
@@ -167,6 +172,22 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
     }
   }
 
+  /// More points need a neighbour.
+  String? get _pointsNote =>
+      widget.board.alone ||
+          _points <= widget.chore.points ||
+          (_points == widget.chore.shownPoints && widget.chore.offer == null)
+      ? null
+      : LocaleKeys.fair_pendingNote.tr(args: ['$_points']);
+
+  static Widget _note(BuildContext context, String text) => Text(
+    text,
+    style: AppTextStyles.caption.copyWith(
+      fontSize: 11,
+      color: context.colors.textSecondary,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -217,7 +238,7 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
           _Row(
             LocaleKeys.choreEdit_schedule.tr(),
             ChoreText.schedule(_schedule),
-            onTap: () => unawaited(_pickSchedule()),
+            onTap: _locked ? null : () => unawaited(_pickSchedule()),
           ),
           if (board.members.length > 1)
             _Row(
@@ -230,18 +251,16 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
             '${ChoreText.difficulty(_points)} · +$_points',
             onTap: () => unawaited(_pickPoints()),
           ),
-          PausePicker(
-            until: _pause,
-            now: board.now,
-            onChanged: (until) => setState(() => _pause = until),
-          ),
-          Text(
-            LocaleKeys.choreEdit_note.tr(),
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 11,
-              color: c.textSecondary,
+          if (_pointsNote case final note?) _note(context, note),
+          if (_locked)
+            _note(context, LocaleKeys.fair_timeLocked.tr())
+          else
+            PausePicker(
+              until: _pause,
+              now: board.now,
+              onChanged: (until) => setState(() => _pause = until),
             ),
-          ),
+          _note(context, LocaleKeys.choreEdit_note.tr()),
           if (state.failure case final failure?)
             Semantics(
               liveRegion: true,
@@ -275,14 +294,14 @@ class _Row extends StatelessWidget {
 
   final String title;
   final String value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
       container: true,
-      button: true,
+      button: onTap != null,
       child: Pressable(
         onTap: onTap,
         child: Container(
@@ -308,11 +327,12 @@ class _Row extends StatelessWidget {
                       .copyWith(color: c.textSecondary),
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: c.textSecondary,
-              ),
+              if (onTap != null)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: c.textSecondary,
+                ),
             ],
           ),
         ),

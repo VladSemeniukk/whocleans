@@ -115,11 +115,68 @@ class ChoreBoard {
   /// Today somebody has to spin the wheel, also for a chore that is late.
   late final bool wheelWaits = today.any((turn) => turn.member == null);
 
-  /// The latest first.
+  bool get alone => members.length == 1;
+
+  DoneStatus statusOf(DoneChore entry) => entry.status(now, _ids);
+
+  bool _isOver(DoneChore entry) => switch (statusOf(entry)) {
+    DoneStatus.counted || DoneStatus.rejected => true,
+    DoneStatus.waiting || DoneStatus.disputed => false,
+  };
+
+  bool _isToday(DoneChore entry) => !entry.at.toLocal().isBefore(_day(0));
+
+  /// The latest first. Not what has to be done again.
   late final List<DoneChore> doneToday = [
     for (final entry in done)
-      if (!entry.at.toLocal().isBefore(_day(0))) entry,
+      if (_isToday(entry) && statusOf(entry) != DoneStatus.rejected) entry,
   ]..sort((a, b) => b.at.compareTo(a.at));
+
+  /// For the list: also since yesterday while the neighbours can still say
+  /// something.
+  late final List<DoneChore> doneLately = [
+    for (final entry in done)
+      if (_isToday(entry) || !_isOver(entry)) entry,
+  ]..sort((a, b) => b.at.compareTo(a.at));
+
+  /// The chores whose points wait for my answer. One's own offer is for the
+  /// neighbours, unless they have all left.
+  late final List<Chore> offers = [
+    for (final chore in chores)
+      if (chore.offer case final offer? when offer.by != myId || alone) chore,
+  ];
+
+  /// What waits for my voice.
+  late final List<DoneChore> disputes = [
+    for (final entry in done)
+      if (statusOf(entry) == DoneStatus.disputed &&
+          !entry.objection!.votes.containsKey(myId))
+        entry,
+  ];
+
+  /// What I have to do again.
+  late final List<DoneChore> redos = [
+    for (final entry in done)
+      if (entry.by == myId && statusOf(entry) == DoneStatus.rejected) entry,
+  ];
+
+  bool get hasAsks =>
+      offers.isNotEmpty || disputes.isNotEmpty || redos.isNotEmpty;
+
+  /// My points that the neighbours can still object to.
+  late final int waitingPoints = [
+    for (final entry in done)
+      if (entry.by == myId && !_isOver(entry)) entry.points,
+  ].fold(0, (sum, points) => sum + points);
+
+  /// Who lives here and was not in the wheel when it decided about [chore].
+  List<Member> leftOut(Chore chore) => switch (decisionOf(chore)) {
+    null => const [],
+    final spin => [
+      for (final member in members)
+        if (!spin.among.contains(member.id)) member,
+    ],
+  };
 
   bool isOverdue(Turn turn) => turn.due.isBefore(now);
 
@@ -164,7 +221,9 @@ class ChoreBoard {
     }
     if (days >= 0) {
       for (final turn in days == 0 ? today : ahead(days)) {
-        if (turn.member case final member?) add(member.id, turn.chore.points);
+        if (turn.member case final member?) {
+          add(member.id, turn.chore.shownPoints);
+        }
       }
     }
     if (points.isEmpty) return null;

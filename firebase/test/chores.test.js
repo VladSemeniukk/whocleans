@@ -44,6 +44,12 @@ function monday(shift = 0) {
   return day.toISOString().slice(0, 10);
 }
 
+/** The day of the phone, `shift` days from today. */
+const today = (shift = 0) => new Date(Date.now() + shift * DAY).toISOString().slice(0, 10);
+
+/** A chore of a room with neighbours: its points wait for one of them. */
+const offered = (uid, changes = {}) => newChore(uid, {points: 0, offer: {points: 3, by: uid}, ...changes});
+
 const newChore = (uid, changes = {}) => ({
   title: 'Помити посуд',
   icon: 'dishes',
@@ -98,6 +104,7 @@ function complete(uid, {id = 'c1', chore = {}, entry = {}, week = monday(), with
       dueAt: later,
       queue: ['vlad', 'nazar'].filter((it) => it !== uid).concat(uid),
       lastDone: {by: uid, at: serverTimestamp()},
+      tally: {day: today(), count: 1},
       ...chore,
     });
   }
@@ -120,8 +127,8 @@ test('only those who live here see the chores and the points', async () => {
 
 test('a neighbour adds, changes and deletes any chore', async () => {
   const d = db('nazar');
-  await assertSucceeds(setDoc(chorePath(d, 'c2'), newChore('nazar', {assigneeId: 'vlad'})));
-  await assertSucceeds(updateDoc(chorePath(d), {title: 'Посуд', points: 5, dueAt: later}));
+  await assertSucceeds(setDoc(chorePath(d, 'c2'), offered('nazar', {assigneeId: 'vlad'})));
+  await assertSucceeds(updateDoc(chorePath(d), {title: 'Посуд', points: 1, dueAt: later}));
   await assertSucceeds(deleteDoc(chorePath(d)));
 });
 
@@ -184,14 +191,14 @@ test('refuses a wrong spin', async () => {
   }
   await assertFails(updateDoc(chorePath(d), {...spinOf('vlad'), points: 5}));
   await assertFails(updateDoc(chorePath(db('oleh')), spinOf('oleh')));
-  await assertFails(setDoc(chorePath(d, 'c2'), newChore('vlad', spinOf('vlad'))));
+  await assertFails(setDoc(chorePath(d, 'c2'), offered('vlad', spinOf('vlad'))));
   await updateDoc(chorePath(d), {schedule: {type: 'asNeeded', within: 'day'}, dueAt: null});
   await assertFails(updateDoc(chorePath(d), spinOf('vlad', {dueAt: null})));
 });
 
 test('a chore is for the wheel or for one person, not both', async () => {
   const d = db('vlad');
-  await assertSucceeds(setDoc(chorePath(d, 'c2'), newChore('vlad', {byWheel: true})));
+  await assertSucceeds(setDoc(chorePath(d, 'c2'), offered('vlad', {byWheel: true})));
   await assertSucceeds(updateDoc(chorePath(d), {byWheel: true}));
   await assertFails(updateDoc(chorePath(d), {assigneeId: 'nazar'}));
   await assertSucceeds(updateDoc(chorePath(d), {assigneeId: 'nazar', byWheel: false}));
@@ -200,7 +207,7 @@ test('a chore is for the wheel or for one person, not both', async () => {
 
 test('a stranger touches nothing', async () => {
   const d = db('oleh');
-  await assertFails(setDoc(chorePath(d, 'c2'), newChore('oleh')));
+  await assertFails(setDoc(chorePath(d, 'c2'), offered('oleh')));
   await assertFails(updateDoc(chorePath(d), {points: 1}));
   await assertFails(deleteDoc(chorePath(d)));
   await assertFails(complete('oleh'));
@@ -214,7 +221,7 @@ test('takes every schedule of the app', async () => {
     {type: 'weekdays', days: [1, 3, 5], deadline: 720},
     {type: 'asNeeded', within: 'threeHours'},
   ]) {
-    await assertSucceeds(setDoc(chorePath(d, `new-${schedule.type}`), newChore('vlad', {schedule})));
+    await assertSucceeds(setDoc(chorePath(d, `new-${schedule.type}`), offered('vlad', {schedule})));
   }
 });
 
@@ -224,7 +231,7 @@ test('a chore is valid', async () => {
     {title: ''},
     {title: 'x'.repeat(41)},
     {icon: 'dragon'},
-    {points: 100},
+    {offer: {points: 100, by: 'vlad'}},
     {assigneeId: 'oleh'},
     {createdBy: 'nazar'},
     {queue: ['nazar']},
@@ -236,7 +243,7 @@ test('a chore is valid', async () => {
     {schedule: {type: 'weekdays', days: [8], deadline: 1260}},
     {schedule: {type: 'never', deadline: 1260}},
   ]) {
-    await assertFails(setDoc(chorePath(d, 'bad'), newChore('vlad', bad)));
+    await assertFails(setDoc(chorePath(d, 'bad'), offered('vlad', bad)));
   }
   await assertFails(updateDoc(chorePath(d), {points: 2}));
   await assertFails(updateDoc(chorePath(d), {createdBy: 'nazar'}));
@@ -293,7 +300,7 @@ test('two at once: one gets the points, the other learns about it', async () => 
       const chore = (await tx.get(chorePath(d))).data();
       if (!chore.dueAt.isEqual(due)) throw new Error('already done');
       const key = `c1_${due.toMillis()}`;
-      tx.update(chorePath(d), {dueAt: later, queue: [uid], lastDone: {by: uid, at: serverTimestamp()}});
+      tx.update(chorePath(d), {dueAt: later, queue: [uid], lastDone: {by: uid, at: serverTimestamp()}, tally: {day: today(), count: 1}});
       tx.set(weekPath(d), {
         last: key,
         done: {[key]: {choreId: 'c1', title: chore.title, icon: chore.icon, points: chore.points, by: uid, at: serverTimestamp()}},
@@ -303,6 +310,150 @@ test('two at once: one gets the points, the other learns about it', async () => 
   const results = await Promise.allSettled([mark('vlad'), mark('nazar')]);
   assert.deepEqual(results.map((it) => it.status).sort(), ['fulfilled', 'rejected']);
   assert.equal(Object.keys((await getDoc(weekPath(db('vlad')))).data().done).length, 1);
+});
+
+test('the points of a chore need a neighbour', async () => {
+  const [vlad, nazar] = [db('vlad'), db('nazar')];
+  // Not by oneself, and not in the name of another.
+  for (const bad of [
+    newChore('vlad'),
+    offered('vlad', {points: 1}),
+    offered('vlad', {offer: null}),
+    offered('vlad', {offer: {points: 3, by: 'nazar'}}),
+    offered('vlad', {offer: {points: 4, by: 'vlad'}}),
+    offered('vlad', {offer: {points: 3, by: 'vlad', extra: 1}}),
+  ]) {
+    await assertFails(setDoc(chorePath(vlad, 'c2'), bad));
+  }
+  await assertSucceeds(setDoc(chorePath(vlad, 'c2'), offered('vlad')));
+  await assertFails(updateDoc(chorePath(vlad, 'c2'), {points: 3, offer: null}));
+  await assertFails(updateDoc(chorePath(vlad, 'c2'), {points: 1, offer: null}));
+  await assertFails(updateDoc(chorePath(nazar, 'c2'), {points: 5, offer: null}));
+  await assertFails(updateDoc(chorePath(nazar, 'c2'), {points: 3}));
+  await assertSucceeds(updateDoc(chorePath(nazar, 'c2'), {points: 3, offer: null}));
+
+  // More is an offer again, fewer is not.
+  await assertFails(updateDoc(chorePath(vlad, 'c2'), {points: 5}));
+  await assertFails(updateDoc(chorePath(vlad, 'c2'), {offer: {points: 1, by: 'vlad'}}));
+  await assertSucceeds(updateDoc(chorePath(vlad, 'c2'), {title: 'Вікна', offer: {points: 5, by: 'vlad'}}));
+  await assertSucceeds(updateDoc(chorePath(nazar, 'c2'), {offer: null}));
+  assert.equal((await getDoc(chorePath(vlad, 'c2'))).data().points, 3);
+  await assertSucceeds(updateDoc(chorePath(vlad, 'c2'), {points: 1}));
+});
+
+test('the points nobody agreed to do not count', async () => {
+  await setDoc(chorePath(db('vlad'), 'c2'), offered('vlad'));
+  await assertFails(complete('vlad', {id: 'c2'}));
+  await assertSucceeds(complete('vlad', {id: 'c2', entry: {points: 0}}));
+});
+
+test('alone in the room there is nobody to ask', async () => {
+  await env.withSecurityRulesDisabled((context) =>
+    updateDoc(doc(context.firestore(), 'rooms', 'r1'), {'members.nazar': deleteField()}));
+  const d = db('vlad');
+  await assertSucceeds(setDoc(chorePath(d, 'c2'), newChore('vlad')));
+  await assertFails(setDoc(chorePath(d, 'c3'), offered('vlad')));
+  await assertSucceeds(updateDoc(chorePath(d), {points: 5}));
+});
+
+test('moving the time does not make more points', async () => {
+  const d = db('vlad');
+  const again = (count, points, schedule = {type: 'everyDays', days: 1, deadline: 1260}, day = today()) => {
+    const due = Timestamp.fromMillis(later.toMillis() + count * 1000);
+    return updateDoc(chorePath(d), {schedule, dueAt: due}).then(() => {
+      const batch = writeBatch(d);
+      const key = `c1_${due.toMillis()}`;
+      batch.update(chorePath(d), {dueAt: later, queue: [], lastDone: {by: 'vlad', at: serverTimestamp()}, tally: {day, count}});
+      batch.set(weekPath(d), {last: key, done: {[key]: {choreId: 'c1', title: 'Помити посуд', icon: 'dishes', points, by: 'vlad', at: serverTimestamp()}}}, {merge: true});
+      return batch.commit();
+    });
+  };
+  await assertSucceeds(complete('vlad'));
+  await assertFails(again(2, 3));
+  // Neither does another day or count.
+  await assertFails(again(1, 3));
+  await assertFails(again(1, 3, undefined, today(-1)));
+  await assertFails(again(1, 3, undefined, today(3)));
+  await assertSucceeds(again(2, 0));
+  // A chore «as needed» comes up more often, but not without an end.
+  const asNeeded = {type: 'asNeeded', within: 'day'};
+  await assertSucceeds(again(3, 3, asNeeded));
+  await assertFails(again(4, 3, asNeeded));
+  await assertSucceeds(again(4, 0, asNeeded));
+  // Turned into a chore for one time it goes when it is done.
+  await updateDoc(chorePath(d), {schedule: {type: 'once', deadline: 1260}, dueAt: due});
+  await assertFails(complete('vlad', {removes: true, key: `c1_${due.toMillis()}`}));
+});
+
+test('after a spin the time stays', async () => {
+  const d = db('nazar');
+  await updateDoc(chorePath(d), spinOf('nazar'));
+  await assertFails(updateDoc(chorePath(d), {dueAt: later}));
+  await assertFails(updateDoc(chorePath(d), {schedule: {type: 'once', deadline: 1260}}));
+  await assertFails(updateDoc(chorePath(d), {pausedUntil: later, dueAt: later}));
+  await assertSucceeds(updateDoc(chorePath(d), {title: 'Посуд'}));
+});
+
+const KEY = `c1_${due.toMillis()}`;
+const inEntry = (uid, changes) => updateDoc(weekPath(db(uid)), {
+  last: KEY,
+  ...Object.fromEntries(Object.entries(changes).map(([field, value]) => [`done.${KEY}.${field}`, value])),
+});
+const objection = (uid, changes = {}) => ({
+  objection: {by: uid, at: serverTimestamp(), text: 'Там досі пил', votes: {[uid]: false}, ...changes},
+});
+/** Moves the time of the entry, or of its objection, back by `hours`. */
+const longAgo = (field, hours) => env.withSecurityRulesDisabled((context) =>
+  updateDoc(weekPath(context.firestore()), {[`done.${KEY}.${field}`]: Timestamp.fromMillis(Date.now() - hours * 60 * 60 * 1000)}));
+
+test('a neighbour objects within three hours, once', async () => {
+  await complete('nazar');
+  await assertFails(inEntry('nazar', objection('nazar')));
+  await assertFails(inEntry('oleh', objection('oleh')));
+  for (const bad of [
+    {by: 'nazar'},
+    {at: Timestamp.fromMillis(0)},
+    {text: 'x'.repeat(101)},
+    {votes: {vlad: false, oleh: false}},
+    {votes: {nazar: false}},
+    {extra: 1},
+  ]) {
+    await assertFails(inEntry('vlad', objection('vlad', bad)));
+  }
+  await assertFails(inEntry('vlad', {...objection('vlad'), points: 0}));
+  await longAgo('at', 4);
+  await assertFails(inEntry('vlad', objection('vlad')));
+  await longAgo('at', 2);
+  await assertSucceeds(inEntry('vlad', objection('vlad')));
+  await assertFails(inEntry('vlad', objection('vlad')));
+});
+
+test('everybody votes for themselves, within three hours', async () => {
+  await complete('nazar');
+  await assertFails(inEntry('vlad', {'objection.votes.vlad': true}));
+  await inEntry('vlad', objection('vlad'));
+  await assertFails(inEntry('oleh', {'objection.votes.oleh': true}));
+  await assertFails(inEntry('vlad', {'objection.votes.nazar': false}));
+  await assertFails(inEntry('nazar', {'objection.votes.nazar': 'yes'}));
+  await assertFails(inEntry('nazar', {'objection.votes.nazar': false}));
+  await assertFails(inEntry('nazar', {'objection.text': ''}));
+  await assertSucceeds(inEntry('nazar', {'objection.votes.nazar': true}));
+  // Changed their mind.
+  await assertSucceeds(inEntry('vlad', {'objection.votes.vlad': true}));
+  await longAgo('objection.at', 4);
+  await assertFails(inEntry('vlad', {'objection.votes.vlad': false}));
+});
+
+test('who did it does it again, and may hear another objection', async () => {
+  await complete('nazar');
+  const again = {objection: deleteField(), at: serverTimestamp()};
+  await assertFails(inEntry('nazar', again));
+  await inEntry('vlad', objection('vlad'));
+  await assertFails(inEntry('vlad', again));
+  await assertFails(inEntry('nazar', {objection: deleteField()}));
+  await assertFails(inEntry('nazar', {...again, points: 5}));
+  await assertSucceeds(inEntry('nazar', again));
+  await assertSucceeds(inEntry('vlad', objection('vlad')));
 });
 
 test('a room is created with twenty chores in one write', async () => {
