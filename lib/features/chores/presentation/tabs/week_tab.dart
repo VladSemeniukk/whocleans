@@ -13,9 +13,10 @@ import '../widgets/points.dart';
 
 /// Figma `v2-58 Справи · Тиждень`: today and six days ahead.
 class WeekTab extends StatelessWidget {
-  const WeekTab({super.key, required this.board});
+  const WeekTab({super.key, required this.board, required this.onSwap});
 
   final ChoreBoard board;
+  final void Function(Turn turn) onSwap;
 
   bool _isMine(Turn turn) => turn.member?.id == board.myId;
 
@@ -49,7 +50,11 @@ class WeekTab extends StatelessWidget {
           ),
         ),
         Text(
-          LocaleKeys.chores_dotsHint.tr(),
+          [
+            LocaleKeys.chores_dotsHint.tr(),
+            if (days.expand(board.ahead).any(board.canSwap))
+              LocaleKeys.swap_weekHint.tr(),
+          ].join('\n'),
           style: AppTextStyles.caption.copyWith(
             fontSize: 11,
             color: c.textSecondary,
@@ -69,12 +74,15 @@ class WeekTab extends StatelessWidget {
           for (final turn in board.ahead(day))
             ChoreCard(
               title: turn.chore.title,
-              details:
-                  '${ChoreText.who(turn, board.myId)}'
-                  ' · ${ChoreText.due(turn, board.now)}',
+              details: [
+                ChoreText.who(turn, board.myId),
+                ?ChoreText.swap(turn, board),
+                ChoreText.due(turn, board.now),
+              ].join(' · '),
               look: _isMine(turn) ? ChoreCardLook.mine : ChoreCardLook.plain,
               leading: ChoreIconTile(turn.chore.icon, size: 32),
               trailing: PointsText('+${turn.chore.shownPoints}'),
+              onTap: board.canSwap(turn) ? () => onSwap(turn) : null,
             ),
         ],
       ],

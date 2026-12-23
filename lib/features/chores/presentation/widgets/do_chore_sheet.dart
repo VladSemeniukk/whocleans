@@ -11,7 +11,7 @@ import '../../../../gen/locale_keys.gen.dart';
 import '../../domain/chore_board.dart';
 import 'chore_text.dart';
 
-enum DoChoreAnswer { done, spin, edit }
+enum DoChoreAnswer { done, spin, swap, edit }
 
 /// Figma `v2-56`, «Зробити замість нього», without the fines and the oinks.
 /// A chore that waits for the wheel offers to spin it first.
@@ -20,6 +20,7 @@ Future<DoChoreAnswer?> showDoChoreSheet(
   required Turn turn,
   required bool mine,
   required DateTime now,
+  bool canSwap = false,
 }) {
   final late = turn.due.isBefore(now);
   return showAppSheet<DoChoreAnswer>(
@@ -73,6 +74,12 @@ Future<DoChoreAnswer?> showDoChoreSheet(
             kind: undecided ? AppButtonKind.dark : AppButtonKind.accent,
             onTap: () => Navigator.of(context).pop(DoChoreAnswer.done),
           ),
+          if (canSwap)
+            AppButton(
+              label: LocaleKeys.swap_open.tr(),
+              kind: AppButtonKind.outlined,
+              onTap: () => Navigator.of(context).pop(DoChoreAnswer.swap),
+            ),
           AppButton(
             label: LocaleKeys.chores_notYet.tr(),
             kind: AppButtonKind.outlined,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/sign_in_cubit.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
+import '../../features/chores/domain/chore_board.dart';
 import '../../features/chores/domain/entities/chore.dart';
 import '../../features/chores/domain/entities/done_chore.dart';
 import '../../features/chores/presentation/chore_action_cubit.dart';
@@ -17,6 +18,8 @@ import '../../features/chores/presentation/review/entry_page.dart';
 import '../../features/chores/presentation/review/offer_page.dart';
 import '../../features/chores/presentation/review/review_cubit.dart';
 import '../../features/chores/presentation/save_chore_cubit.dart';
+import '../../features/chores/presentation/swap/swap_cubit.dart';
+import '../../features/chores/presentation/swap/swap_page.dart';
 import '../../features/chores/presentation/widgets/board_builder.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/onboarding/domain/onboarding.dart';
@@ -59,6 +62,9 @@ GoRouter createRouter(SessionCubit session) {
 
   void showDone(BuildContext context, Completion completion) =>
       unawaited(context.push(Routes.choreDone, extra: completion));
+
+  void showSwap(BuildContext context, SwapAsk ask) =>
+      unawaited(context.push(Routes.swap, extra: ask));
 
   void showOffer(BuildContext context, Chore chore) =>
       unawaited(context.push(Routes.offer, extra: chore));
@@ -182,9 +188,11 @@ GoRouter createRouter(SessionCubit session) {
                     onAdd: () => unawaited(context.push(Routes.newChore)),
                     onCompleted: (completion) => showDone(context, completion),
                     onWheel: (chore) => showWheel(context, chore),
+                    onSwapAsk: (ask) => showSwap(context, ask),
                     onOffer: (chore) => showOffer(context, chore),
                     onEntry: (entry) => showEntry(context, entry),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
+                    newSwapCubit: () => sl<SwapCubit>(),
                   ),
                 ),
               ),
@@ -213,9 +221,11 @@ GoRouter createRouter(SessionCubit session) {
                     onAdd: () => unawaited(context.push(Routes.newChore)),
                     onCompleted: (completion) => showDone(context, completion),
                     onWheel: (chore) => showWheel(context, chore),
+                    onSwapAsk: (ask) => showSwap(context, ask),
                     onOffer: (chore) => showOffer(context, chore),
                     onEntry: (entry) => showEntry(context, entry),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
+                    newSwapCubit: () => sl<SwapCubit>(),
                   ),
                 ),
               ),
@@ -252,6 +262,19 @@ GoRouter createRouter(SessionCubit session) {
           child: ChoreDonePage(
             completion: state.extra! as Completion,
             onHome: () => context.go(Routes.home),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.swap,
+        builder: (context, state) => _InRoom(
+          builder: (me) => BlocProvider(
+            create: (_) => sl<ReviewCubit>(),
+            child: SwapPage(
+              ask: state.extra! as SwapAsk,
+              myId: me.id,
+              onClose: () => context.pop(),
+            ),
           ),
         ),
       ),

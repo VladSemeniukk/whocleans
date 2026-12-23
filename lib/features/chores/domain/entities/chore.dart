@@ -167,6 +167,44 @@ class Spin extends Equatable {
   List<Object?> get props => [dueAt, among, winner, by];
 }
 
+enum SwapStatus { asked, agreed, refused }
+
+/// What the one who asks does in return: the nearest time of another chore.
+class SwapReturn extends Equatable {
+  const SwapReturn({required this.choreId, required this.dueAt});
+
+  final String choreId;
+  final DateTime dueAt;
+
+  @override
+  List<Object?> get props => [choreId, dueAt];
+}
+
+/// Somebody asks a neighbour to do a chore for them, this one time.
+class Swap extends Equatable {
+  const Swap({
+    required this.dueAt,
+    required this.from,
+    required this.to,
+    this.inReturn,
+    this.status = SwapStatus.asked,
+  });
+
+  /// The deadline it is about, as in [Spin]: the next one is without it.
+  final DateTime dueAt;
+
+  /// Whose turn it was.
+  final String from;
+  final String to;
+
+  /// `null` for a favour: then the next turn is again with [from].
+  final SwapReturn? inReturn;
+  final SwapStatus status;
+
+  @override
+  List<Object?> get props => [dueAt, from, to, inReturn, status];
+}
+
 class Chore extends Equatable {
   const Chore({
     required this.id,
@@ -181,6 +219,7 @@ class Chore extends Equatable {
     this.assigneeId,
     this.byWheel = false,
     this.spin,
+    this.swap,
     this.pausedUntil,
     this.lastDone,
     this.offer,
@@ -217,6 +256,10 @@ class Chore extends Equatable {
   /// The last one, maybe about an earlier deadline: read it through
   /// [decision].
   final Spin? spin;
+
+  /// The last one, maybe about an earlier deadline too: read it through
+  /// [swapped] and the board.
+  final Swap? swap;
   final DateTime? pausedUntil;
   final LastDone? lastDone;
 
@@ -280,10 +323,29 @@ class Chore extends Equatable {
     _ => null,
   };
 
+  /// Who has taken the current time over from whom. It stands until the chore
+  /// is done, or the one who took it leaves.
+  Swap? swapped(List<String> members) => switch (swap) {
+    final swap?
+        when swap.status == SwapStatus.agreed &&
+            swap.dueAt == dueAt &&
+            members.contains(swap.to) =>
+      swap,
+    _ => null,
+  };
+
+  /// Whether [userId] can still give the current time to somebody else. What
+  /// was taken over stays: they have agreed to it.
+  bool canGive(String userId, List<String> members, DateTime now) =>
+      members.length > 1 &&
+      (dueAt?.isAfter(now) ?? false) &&
+      swapped(members) == null &&
+      turn(members) == userId;
+
   /// Who does it the [time]-th time from now, 0 being the current one. `null`
   /// when that is up to the wheel. Alone there is nobody to spin it for.
   String? turn(List<String> members, [int time = 0]) {
-    final winner = decision(members)?.winner;
+    final winner = swapped(members)?.to ?? decision(members)?.winner;
     if (time == 0 && winner != null) return winner;
     if (byWheel && members.length > 1) return null;
     if (members.contains(assigneeId)) return assigneeId;
@@ -296,10 +358,18 @@ class Chore extends Equatable {
 
   /// The queue once [userId] has done it: they go to the end. Whose turn it
   /// was stays first if somebody helped them out.
-  List<String> queueAfter(String userId, List<String> members) => [
-    ...order(members).where((id) => id != userId),
-    userId,
-  ];
+  ///
+  /// Not so after a swap for another chore: they are even, and the queue goes
+  /// on as if everybody had done their own.
+  List<String> queueAfter(String userId, List<String> members) {
+    final last = switch (swapped(members)) {
+      Swap(:final from, :final to, inReturn: SwapReturn())
+          when to == userId && members.contains(from) =>
+        from,
+      _ => userId,
+    };
+    return [...order(members).where((id) => id != last), last];
+  }
 
   /// The deadline after [doneAt], or `null` when it sleeps again.
   DateTime? dueAfter(DateTime doneAt) => switch ((schedule, dueAt)) {
@@ -357,6 +427,7 @@ class Chore extends Equatable {
       assigneeId: assigneeId,
       byWheel: byWheel,
       spin: spin,
+      swap: swap,
       pausedUntil: pausedUntil,
       lastDone: lastDone,
     );
@@ -376,6 +447,7 @@ class Chore extends Equatable {
     assigneeId,
     byWheel,
     spin,
+    swap,
     pausedUntil,
     lastDone,
     offer,

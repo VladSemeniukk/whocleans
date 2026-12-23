@@ -7,6 +7,7 @@ import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/choice_pill.dart';
 import '../../../../core/ui/widgets/comic_card.dart';
 import '../../../../core/ui/widgets/pressable.dart';
+import '../../../../core/ui/widgets/radio_dot.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../room/domain/entities/room.dart';
 
@@ -130,18 +131,7 @@ class _Option extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? c.accentOrange : null,
-                  border: Border.all(
-                    color: selected ? c.outline : c.borderDefault,
-                    width: 2,
-                  ),
-                ),
-              ),
+              RadioDot(selected: selected),
             ],
           ),
         ),

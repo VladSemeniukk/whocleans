@@ -12,24 +12,27 @@ import 'chore_icon_tile.dart';
 import 'chore_text.dart';
 import 'points.dart';
 
-/// What the neighbours want to hear from the user: points for a chore, a
-/// vote, a chore to do again. Only with [ChoreBoard.hasAsks].
+/// What the neighbours want to hear from the user: a swap, points
+/// for a chore, a vote, a chore to do again. Only with [ChoreBoard.hasAsks].
 class Asks extends StatelessWidget {
   const Asks(
     this.board, {
     super.key,
+    required this.onSwap,
     required this.onOffer,
     required this.onEntry,
   });
 
   final ChoreBoard board;
+  final void Function(SwapAsk ask) onSwap;
   final void Function(Chore chore) onOffer;
   final void Function(DoneChore entry) onEntry;
 
   @override
   Widget build(BuildContext context) {
-    final ChoreBoard(:offers, :disputes, :redos) = board;
-    final count = offers.length + disputes.length + redos.length;
+    final ChoreBoard(:swapAsks, :offers, :disputes, :redos) = board;
+    final count =
+        swapAsks.length + offers.length + disputes.length + redos.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
@@ -46,6 +49,17 @@ class Asks extends StatelessWidget {
             leading: ChoreIconTile(entry.icon),
             trailing: PointsBadge(entry.points, pending: true),
             onTap: () => onEntry(entry),
+          ),
+        for (final ask in swapAsks)
+          ChoreCard(
+            title: ask.chore.title,
+            details:
+                '${(ask.inReturn == null ? LocaleKeys.swap_favourAsk : LocaleKeys.swap_swapAsk).tr(args: [board.member(ask.swap.from)!.name])}'
+                ' · ${ChoreText.near(ask.swap.dueAt.toLocal(), board.now)}',
+            look: ChoreCardLook.mine,
+            leading: _avatar(ask.swap.from),
+            trailing: PointsBadge(ask.chore.shownPoints),
+            onTap: () => onSwap(ask),
           ),
         for (final entry in disputes)
           ChoreCard(

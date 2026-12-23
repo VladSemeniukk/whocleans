@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/chores/domain/chore_board.dart';
 import '../../features/chores/presentation/chores_cubit.dart';
+import '../../features/chores/presentation/swap/swap_news.dart';
 import '../../features/room/presentation/room_cubit.dart';
 import 'main_tab_bar.dart';
 import 'routes.dart';
@@ -44,7 +45,7 @@ class MainShell extends StatelessWidget {
       // The screens go on under the floating bar; its height comes to them
       // as the bottom padding of MediaQuery.
       extendBody: true,
-      body: navigationShell,
+      body: SwapNews(myId: myId, child: navigationShell),
       bottomNavigationBar: MainTabBar(
         current: MainTab.values[current],
         wheelWaits: _wheelWaits(context),

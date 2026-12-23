@@ -79,6 +79,46 @@ abstract final class ChoreDto {
     },
   };
 
+  static Map<String, Object?> swap(Swap? swap) => {
+    'swap': swap == null
+        ? null
+        : {
+            'dueAt': _time(swap.dueAt),
+            'from': swap.from,
+            'to': swap.to,
+            'inReturn': switch (swap.inReturn) {
+              null => null,
+              final other => {
+                'choreId': other.choreId,
+                'dueAt': _time(other.dueAt),
+              },
+            },
+            'status': swap.status.name,
+          },
+  };
+
+  static Map<String, Object?> answerSwap({required bool agree}) => {
+    'swap.status': (agree ? SwapStatus.agreed : SwapStatus.refused).name,
+  };
+
+  static Swap? _parseSwap(Object? data) => switch (data) {
+    final Map<String, Object?> swap => Swap(
+      dueAt: _parseTime(swap['dueAt'])!,
+      from: swap['from']! as String,
+      to: swap['to']! as String,
+      inReturn: switch (swap['inReturn']) {
+        final Map<String, Object?> other => SwapReturn(
+          choreId: other['choreId']! as String,
+          dueAt: _parseTime(other['dueAt'])!,
+        ),
+        _ => null,
+      },
+      status: SwapStatus.values.byName(swap['status']! as String),
+    ),
+    // Most chores have none.
+    _ => null,
+  };
+
   static Chore parse(String id, Map<String, Object?> data) => Chore(
     id: id,
     title: data['title']! as String,
@@ -101,6 +141,7 @@ abstract final class ChoreDto {
       ),
       _ => null,
     },
+    swap: _parseSwap(data['swap']),
     pausedUntil: _parseTime(data['pausedUntil']),
     lastDone: switch (data['lastDone']) {
       final Map<String, Object?> done => LastDone(

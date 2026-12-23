@@ -7,6 +7,7 @@ import 'presentation/chore_action_cubit.dart';
 import 'presentation/chores_cubit.dart';
 import 'presentation/review/review_cubit.dart';
 import 'presentation/save_chore_cubit.dart';
+import 'presentation/swap/swap_cubit.dart';
 
 void registerChores(GetIt sl) {
   sl
@@ -18,5 +19,6 @@ void registerChores(GetIt sl) {
     )
     ..registerFactory(() => ChoreActionCubit(sl()))
     ..registerFactory(() => SaveChoreCubit(sl()))
-    ..registerFactory(() => ReviewCubit(sl()));
+    ..registerFactory(() => ReviewCubit(sl()))
+    ..registerFactory(() => SwapCubit(sl()));
 }

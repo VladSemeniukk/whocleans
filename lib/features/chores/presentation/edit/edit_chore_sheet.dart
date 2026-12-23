@@ -63,8 +63,11 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
   late var _icon = widget.chore.icon;
   late var _points = widget.chore.shownPoints;
 
-  /// The wheel has decided about this time, so it stays.
-  late final _locked = widget.board.decisionOf(widget.chore) != null;
+  late final _swapped = widget.board.isSwapped(widget.chore);
+
+  /// The wheel has decided about this time, or it was swapped, so it stays.
+  late final _locked =
+      _swapped || widget.board.decisionOf(widget.chore) != null;
   late var _schedule = widget.chore.schedule;
   late Performer _performer = (
     assigneeId: widget.chore.assigneeId,
@@ -253,7 +256,13 @@ class _EditChoreSheetState extends State<_EditChoreSheet> {
           ),
           if (_pointsNote case final note?) _note(context, note),
           if (_locked)
-            _note(context, LocaleKeys.fair_timeLocked.tr())
+            _note(
+              context,
+              (_swapped
+                      ? LocaleKeys.swap_timeLocked
+                      : LocaleKeys.fair_timeLocked)
+                  .tr(),
+            )
           else
             PausePicker(
               until: _pause,

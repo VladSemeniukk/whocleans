@@ -51,7 +51,7 @@ abstract final class ChoreText {
   /// «до 21:00», or «прострочено 2 год».
   static String due(Turn turn, DateTime now) {
     final late = now.difference(turn.due);
-    if (late.isNegative) return by(turn.due.hour * 60 + turn.due.minute);
+    if (late.isNegative) return dueBy(turn.due);
     return LocaleKeys.due_late.tr(
       args: [
         if (late.inHours == 0)
@@ -63,6 +63,23 @@ abstract final class ChoreText {
       ],
     );
   }
+
+  /// «до 21:00», of the local [due].
+  static String dueBy(DateTime due) => by(due.hour * 60 + due.minute);
+
+  /// «1 год 20 хв», for less than a day.
+  static String left(Duration time) => [
+    if (time.inHours > 0) LocaleKeys.due_hours.tr(args: ['${time.inHours}']),
+    if (time.inMinutes % 60 case final minutes
+        when minutes > 0 || time.inHours == 0)
+      LocaleKeys.due_minutes.tr(args: ['$minutes']),
+  ].join(' ');
+
+  /// «сьогодні», «завтра», «Пт», of the local [due]. For the week from [now].
+  static String near(DateTime due, DateTime now) =>
+      due.isBefore(DateTime(now.year, now.month, now.day + 1))
+      ? LocaleKeys.due_today.tr()
+      : day(due, now);
 
   /// «завтра», «Пт». For the week after [now].
   static String day(DateTime day, DateTime now) =>
@@ -87,6 +104,19 @@ abstract final class ChoreText {
             args: [name, '${offer.points}', '${chore.points}'],
           );
   }
+
+  /// «замість: Влад», or what the neighbour the user has asked says.
+  static String? swap(Turn turn, ChoreBoard board) => switch ((
+    turn.insteadOf,
+    board.asked(turn.chore),
+    board.refused(turn.chore),
+  )) {
+    (final from?, _, _) => LocaleKeys.swap_insteadOf.tr(args: [from.name]),
+    (_, final asked?, _) => LocaleKeys.swap_waiting.tr(args: [asked.name]),
+    (_, _, final refused?) when board.canSwap(turn) =>
+      LocaleKeys.swap_refused.tr(args: [refused.name]),
+    _ => null,
+  };
 
   /// Why doing [chore] now gives nothing, if so.
   static String? unpaid(Chore chore, DateTime now) => chore.rewardAt(now) > 0

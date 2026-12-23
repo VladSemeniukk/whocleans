@@ -25,7 +25,9 @@ class TodayTab extends StatelessWidget {
     required this.roomId,
     required this.onAdd,
     required this.onWheel,
+    required this.onSwap,
     required this.onEdit,
+    required this.onSwapAsk,
     required this.onOffer,
     required this.onEntry,
   });
@@ -34,7 +36,9 @@ class TodayTab extends StatelessWidget {
   final String roomId;
   final VoidCallback onAdd;
   final void Function(Chore chore) onWheel;
+  final void Function(Turn turn) onSwap;
   final void Function(Chore chore) onEdit;
+  final void Function(SwapAsk ask) onSwapAsk;
   final void Function(Chore chore) onOffer;
   final void Function(DoneChore entry) onEntry;
 
@@ -46,6 +50,7 @@ class TodayTab extends StatelessWidget {
       board: board,
       roomId: roomId,
       onWheel: onWheel,
+      onSwap: onSwap,
       onEdit: onEdit,
     );
     Widget title(String key, int count, [Color? color]) =>
@@ -54,7 +59,8 @@ class TodayTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        if (board.hasAsks) Asks(board, onOffer: onOffer, onEntry: onEntry),
+        if (board.hasAsks)
+          Asks(board, onSwap: onSwapAsk, onOffer: onOffer, onEntry: onEntry),
         if (board.today.isEmpty) ..._empty(context),
         if (board.overdue.isNotEmpty) ...[
           title(

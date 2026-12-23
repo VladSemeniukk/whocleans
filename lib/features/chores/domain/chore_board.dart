@@ -1,3 +1,5 @@
+import 'package:equatable/equatable.dart';
+
 import '../../room/domain/entities/room.dart';
 import 'entities/chore.dart';
 import 'entities/done_chore.dart';
@@ -10,6 +12,7 @@ class Turn {
     required this.due,
     required this.member,
     this.spun = false,
+    this.insteadOf,
   });
 
   final Chore chore;
@@ -22,6 +25,24 @@ class Turn {
 
   /// Whether the wheel picked [member].
   final bool spun;
+
+  /// Whose turn it was before [member] took it over.
+  final Member? insteadOf;
+}
+
+/// A neighbour asks the user to do [chore] for them.
+class SwapAsk extends Equatable {
+  const SwapAsk({required this.chore, required this.inReturn});
+
+  final Chore chore;
+
+  /// The chore of the user they take for it, or `null` for a favour.
+  final Chore? inReturn;
+
+  Swap get swap => chore.swap!;
+
+  @override
+  List<Object?> get props => [chore, inReturn];
 }
 
 /// The chores of a room as they are at [now]: what the home screen and the
@@ -65,7 +86,8 @@ class ChoreBoard {
           for (final chore in chores)
             if (chore.dueAt != null &&
                 !chore.isPaused(now) &&
-                decisionOf(chore) == null)
+                decisionOf(chore) == null &&
+                chore.swapped(_ids) == null)
               chore,
       ]..sort(
         (a, b) => a.byWheel != b.byWheel
@@ -82,13 +104,20 @@ class ChoreBoard {
     for (final chore in chores)
       if (chore.dueAt?.toLocal() case final due?)
         if (due.isBefore(_day(1)) || chore.schedule is AsNeeded)
-          Turn(
-            chore: chore,
-            due: due,
-            member: turnOf(chore),
-            spun: decisionOf(chore) != null,
-          ),
+          _current(chore, due),
   ]..sort(_byDue);
+
+  /// The turn for the deadline [due] that [chore] waits for.
+  Turn _current(Chore chore, DateTime due) {
+    final swap = chore.swapped(_ids);
+    return Turn(
+      chore: chore,
+      due: due,
+      member: turnOf(chore),
+      spun: swap == null && decisionOf(chore) != null,
+      insteadOf: _byId[swap?.from],
+    );
+  }
 
   late final List<Turn> overdue = [
     for (final turn in today)
@@ -160,8 +189,85 @@ class ChoreBoard {
       if (entry.by == myId && statusOf(entry) == DoneStatus.rejected) entry,
   ];
 
+  /// The neighbours ask me to do a chore for them.
+  late final List<SwapAsk> swapAsks = [
+    for (final chore in chores)
+      if (_askOf(chore) case final ask? when ask.swap.to == myId) ask,
+  ];
+
   bool get hasAsks =>
-      offers.isNotEmpty || disputes.isNotEmpty || redos.isNotEmpty;
+      swapAsks.isNotEmpty ||
+      offers.isNotEmpty ||
+      disputes.isNotEmpty ||
+      redos.isNotEmpty;
+
+  /// What somebody asks about [chore], while it can still be answered: it is
+  /// their turn, in time, and what they take in return is there too.
+  SwapAsk? _askOf(Chore chore) {
+    final swap = chore.swap;
+    if (swap == null ||
+        swap.status != SwapStatus.asked ||
+        swap.dueAt != chore.dueAt ||
+        !_byId.containsKey(swap.to) ||
+        !chore.canGive(swap.from, _ids, now)) {
+      return null;
+    }
+    final wanted = swap.inReturn;
+    if (wanted == null) return SwapAsk(chore: chore, inReturn: null);
+    final other = chores.where((it) => it.id == wanted.choreId).firstOrNull;
+    return other != null &&
+            other.dueAt == wanted.dueAt &&
+            other.canGive(swap.to, _ids, now)
+        ? SwapAsk(chore: chore, inReturn: other)
+        : null;
+  }
+
+  /// Whether somebody has taken the current time of [chore] over.
+  bool isSwapped(Chore chore) => chore.swapped(_ids) != null;
+
+  /// Whether I can ask somebody to do [turn] for me.
+  bool canSwap(Turn turn) =>
+      turn.chore.dueAt!.isAtSameMomentAs(turn.due) &&
+      turn.chore.canGive(myId, _ids, now);
+
+  /// Whether a favour is paid back by itself: the next time [chore] is again
+  /// with whose turn it is now. Not for one of the wheel, of one person or
+  /// done only once.
+  bool comesBack(Chore chore) =>
+      !chore.byWheel &&
+      chore.schedule is! Once &&
+      !_byId.containsKey(chore.assigneeId);
+
+  /// Who I have asked to do [chore] and who has not answered yet.
+  Member? asked(Chore chore) => switch (_askOf(chore)?.swap) {
+    final swap? when swap.from == myId => _byId[swap.to],
+    _ => null,
+  };
+
+  /// Who has just refused to do [chore] for me.
+  Member? refused(Chore chore) => switch (chore.swap) {
+    Swap(:final from, :final to, :final dueAt, status: SwapStatus.refused)
+        when from == myId && dueAt == chore.dueAt =>
+      _byId[to],
+    _ => null,
+  };
+
+  /// What I can take from [member] in return for [chore]: their turns of a
+  /// week, the soonest first.
+  List<Turn> returnsOf(Member member, {required Chore chore}) => [
+    for (final other in chores)
+      if (other.id != chore.id && other.canGive(member.id, _ids, now))
+        if (other.dueAt!.toLocal() case final due when due.isBefore(_day(7)))
+          _current(other, due),
+  ]..sort(_byDue);
+
+  /// How many chores [member] has on the day of [due].
+  int busyOn(DateTime due, Member member) {
+    final days = _daysFromToday(due);
+    return (days <= 0 ? today : ahead(days))
+        .where((turn) => turn.member?.id == member.id)
+        .length;
+  }
 
   /// My points that the neighbours can still object to.
   late final int waitingPoints = [
@@ -243,12 +349,13 @@ class ChoreBoard {
         final day = _daysFromToday(due);
         if (day > 0) {
           (days[day] ??= []).add(
-            Turn(
-              chore: chore,
-              due: due,
-              member: _byId[chore.turn(_ids, time)],
-              spun: time == 0 && decisionOf(chore) != null,
-            ),
+            time == 0
+                ? _current(chore, due)
+                : Turn(
+                    chore: chore,
+                    due: due,
+                    member: _byId[chore.turn(_ids, time)],
+                  ),
           );
         }
         due = schedule.next(due: due, doneAt: day < 0 ? now : due);
