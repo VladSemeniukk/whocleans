@@ -76,6 +76,15 @@ void main() {
     );
   });
 
+  test('tells what comes after today, each chore once', () {
+    final next = names(board.next(9));
+    expect(next.first, 'dishes b');
+    expect({
+      for (final name in next) name.split(' ').first,
+    }, hasLength(next.length));
+    expect(names(board.next(2)), next.take(2));
+  });
+
   test('knows who does the most on each day of the week', () {
     expect(
       [for (final member in board.onDuty) member?.id],

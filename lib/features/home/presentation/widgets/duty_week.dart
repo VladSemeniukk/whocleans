@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
+import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../chores/domain/chore_board.dart';
 import '../../../chores/presentation/widgets/chore_text.dart';
@@ -86,9 +87,13 @@ class _Day extends StatelessWidget {
             ] else
               Expanded(
                 child: Center(
-                  child: Text(
-                    '–',
-                    style: AppTextStyles.label.copyWith(color: c.textTertiary),
+                  child: Opacity(
+                    opacity: 0.6,
+                    child: Assets.icons.bubbles.popped.svg(
+                      width: 22,
+                      height: 22,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
               ),

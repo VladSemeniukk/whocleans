@@ -9,7 +9,6 @@
   },
   "home": {
     "alone": "Cleaning alone is sad. Call your roommates!",
-    "aloneDetails": "Just you and me here so far",
     "noChores": "Oink! No chores yet. Add the first one?",
     "almost": {
       "one": "Almost clean! {} more chore and I shine",
@@ -28,7 +27,20 @@
     "roomChores": "Room chores · {} today",
     "allChores": "All chores →",
     "cleanliness": "Done today: {} of {}",
-    "wheelTurn": "THE WHEEL PICKED YOU"
+    "wheelTurn": "THE WHEEL PICKED YOU",
+    "today": "Chores for today",
+    "next": "Up next"
+  },
+  "emptyDay": {
+    "free": "A day off",
+    "freeText": "No chores. The bucket is resting too",
+    "done": "All done!",
+    "doneText": {
+      "one": "{} chore done today. The room shines",
+      "other": "{} chores done today. The room shines"
+    },
+    "none": "Nothing here yet",
+    "noneText": "Add the first chore, and the bucket gets to work"
   },
   "rating": {
     "title": "Rating",
@@ -209,7 +221,8 @@
     "daysAgo": {
       "one": "{} day ago",
       "other": "{} days ago"
-    }
+    },
+    "tomorrow": "tomorrow"
   },
   "schedule": {
     "once": "once",

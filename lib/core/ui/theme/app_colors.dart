@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_palette.dart';
+import 'scene_colors.dart';
 
 /// Color tokens, named like the Figma variables («Хто миє? / Color»):
 /// `bg/base` is [bgBase]. Screens read them through `context.colors` and
@@ -35,9 +36,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.accentOrangeSoft,
     required this.accentSecondaryFaint,
     required this.accentTertiaryMuted,
-    required this.sceneBlob,
-    required this.sceneFloor,
-    required this.scenePink,
+    required this.accentHighlightSoft,
+    required this.accentTertiaryFaint,
+    required this.sceneDay,
+    required this.sceneEvening,
+    required this.sceneNight,
     required this.statusOverdue,
   });
 
@@ -112,14 +115,16 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The family template. Not a Figma variable yet.
   final Color accentTertiaryMuted;
 
-  /// The far spots behind the pig on the home screen. Not a Figma variable yet.
-  final Color sceneBlob;
+  /// The happy card of a day when all is done. Not a Figma variable yet.
+  final Color accentHighlightSoft;
 
-  /// What the pig stands on there. Not a Figma variable yet.
-  final Color sceneFloor;
+  /// The card of a room without chores. Not a Figma variable yet.
+  final Color accentTertiaryFaint;
 
-  /// The pink spot there. Not a Figma variable yet.
-  final Color scenePink;
+  /// The room behind the pig on the home screen.
+  final SceneColors sceneDay;
+  final SceneColors sceneEvening;
+  final SceneColors sceneNight;
 
   /// The outline of a late chore. Not a Figma variable yet.
   final Color statusOverdue;
@@ -148,9 +153,32 @@ class AppColors extends ThemeExtension<AppColors> {
     accentOrangeSoft: AppPalette.orange200,
     accentSecondaryFaint: AppPalette.teal50,
     accentTertiaryMuted: AppPalette.violet300,
-    sceneBlob: AppPalette.teal200,
-    sceneFloor: AppPalette.teal300,
-    scenePink: AppPalette.pink100,
+    accentHighlightSoft: AppPalette.yellow50,
+    accentTertiaryFaint: AppPalette.violet50,
+    sceneDay: SceneColors(
+      wall: AppPalette.teal100,
+      stripe: AppPalette.teal150,
+      trim: AppPalette.white,
+      floor: AppPalette.wood300,
+      plank: AppPalette.wood400,
+      text: AppPalette.ink900,
+    ),
+    sceneEvening: SceneColors(
+      wall: AppPalette.peach100,
+      stripe: AppPalette.peach200,
+      trim: AppPalette.white,
+      floor: AppPalette.wood350,
+      plank: AppPalette.wood500,
+      text: AppPalette.ink900,
+    ),
+    sceneNight: SceneColors(
+      wall: AppPalette.night600,
+      stripe: AppPalette.night500,
+      trim: AppPalette.violet100,
+      floor: AppPalette.plum400,
+      plank: AppPalette.plum500,
+      text: AppPalette.white,
+    ),
     statusOverdue: AppPalette.pink500,
   );
 
@@ -179,9 +207,11 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? accentOrangeSoft,
     Color? accentSecondaryFaint,
     Color? accentTertiaryMuted,
-    Color? sceneBlob,
-    Color? sceneFloor,
-    Color? scenePink,
+    Color? accentHighlightSoft,
+    Color? accentTertiaryFaint,
+    SceneColors? sceneDay,
+    SceneColors? sceneEvening,
+    SceneColors? sceneNight,
     Color? statusOverdue,
   }) => AppColors(
     bgBase: bgBase ?? this.bgBase,
@@ -207,9 +237,11 @@ class AppColors extends ThemeExtension<AppColors> {
     accentOrangeSoft: accentOrangeSoft ?? this.accentOrangeSoft,
     accentSecondaryFaint: accentSecondaryFaint ?? this.accentSecondaryFaint,
     accentTertiaryMuted: accentTertiaryMuted ?? this.accentTertiaryMuted,
-    sceneBlob: sceneBlob ?? this.sceneBlob,
-    sceneFloor: sceneFloor ?? this.sceneFloor,
-    scenePink: scenePink ?? this.scenePink,
+    accentHighlightSoft: accentHighlightSoft ?? this.accentHighlightSoft,
+    accentTertiaryFaint: accentTertiaryFaint ?? this.accentTertiaryFaint,
+    sceneDay: sceneDay ?? this.sceneDay,
+    sceneEvening: sceneEvening ?? this.sceneEvening,
+    sceneNight: sceneNight ?? this.sceneNight,
     statusOverdue: statusOverdue ?? this.statusOverdue,
   );
 
@@ -244,9 +276,11 @@ class AppColors extends ThemeExtension<AppColors> {
         other.accentSecondaryFaint,
       ),
       accentTertiaryMuted: mix(accentTertiaryMuted, other.accentTertiaryMuted),
-      sceneBlob: mix(sceneBlob, other.sceneBlob),
-      sceneFloor: mix(sceneFloor, other.sceneFloor),
-      scenePink: mix(scenePink, other.scenePink),
+      accentHighlightSoft: mix(accentHighlightSoft, other.accentHighlightSoft),
+      accentTertiaryFaint: mix(accentTertiaryFaint, other.accentTertiaryFaint),
+      sceneDay: SceneColors.lerp(sceneDay, other.sceneDay, t),
+      sceneEvening: SceneColors.lerp(sceneEvening, other.sceneEvening, t),
+      sceneNight: SceneColors.lerp(sceneNight, other.sceneNight, t),
       statusOverdue: mix(statusOverdue, other.statusOverdue),
     );
   }

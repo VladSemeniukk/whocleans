@@ -55,6 +55,12 @@ abstract final class ChoreText {
     );
   }
 
+  /// «завтра», «Пт». For the week after [now].
+  static String day(DateTime day, DateTime now) =>
+      day.isBefore(DateTime(now.year, now.month, now.day + 2))
+      ? LocaleKeys.due_tomorrow.tr()
+      : weekday(day.weekday);
+
   /// «Ти», «Назар», or «Колесо вирішить».
   static String who(Turn turn, String myId) => switch (turn.member) {
     null => LocaleKeys.wheel_decides.tr(),

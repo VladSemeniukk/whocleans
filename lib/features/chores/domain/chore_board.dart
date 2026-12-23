@@ -127,6 +127,16 @@ class ChoreBoard {
   /// time. A chore «as needed» cannot be foreseen.
   List<Turn> ahead(int days) => _ahead[days] ?? const [];
 
+  /// The first [count] chores of the days after today, each once.
+  List<Turn> next(int count) {
+    final seen = <String>{};
+    return [
+      for (var i = 1; i <= DateTime.daysPerWeek; i++)
+        for (final turn in ahead(i))
+          if (seen.add(turn.chore.id)) turn,
+    ].take(count).toList();
+  }
+
   /// 0 is today.
   DateTime day(int days) => _day(days);
 

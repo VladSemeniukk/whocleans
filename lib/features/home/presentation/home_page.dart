@@ -6,24 +6,27 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/ui/theme/app_colors.dart';
 import '../../../core/ui/theme/app_dimens.dart';
 import '../../../core/ui/theme/app_text_styles.dart';
-import '../../../core/ui/widgets/pig_scene.dart';
 import '../../../core/ui/widgets/pressable.dart';
-import '../../../gen/assets.gen.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../../chores/domain/chore_board.dart';
 import '../../chores/domain/entities/chore.dart';
 import '../../chores/presentation/edit/edit_chore_sheet.dart';
 import '../../chores/presentation/save_chore_cubit.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
+import '../../chores/presentation/widgets/chore_card.dart';
+import '../../chores/presentation/widgets/chore_icon_tile.dart';
+import '../../chores/presentation/widgets/chore_text.dart';
+import '../../chores/presentation/widgets/points.dart';
 import '../../chores/presentation/widgets/skeleton.dart';
 import '../../chores/presentation/widgets/turn_card.dart';
 import '../../room/domain/entities/room.dart';
 import '../../room/presentation/widgets/invite_card.dart';
 import '../../wheel/presentation/widgets/wheel_locked_card.dart';
 import 'widgets/duty_week.dart';
+import 'widgets/empty_day.dart';
 import 'widgets/home_scene.dart';
 import 'widgets/my_turn_card.dart';
-import 'widgets/roommates.dart';
+import 'widgets/room_light.dart';
 
 /// Figma `v2-04 Головна`, `v2-28 Головна · без сусідів` and `v2-42 Головна ·
 /// завантаження`.
@@ -33,6 +36,7 @@ class HomePage extends StatelessWidget {
     required this.myId,
     required this.onRoom,
     required this.onChores,
+    required this.onAdd,
     required this.onCompleted,
     required this.onWheel,
     required this.newSaveCubit,
@@ -41,6 +45,7 @@ class HomePage extends StatelessWidget {
   final String myId;
   final VoidCallback onRoom;
   final VoidCallback onChores;
+  final VoidCallback onAdd;
   final void Function(int points) onCompleted;
   final void Function(Chore chore) onWheel;
 
@@ -53,16 +58,16 @@ class HomePage extends StatelessWidget {
     child: BoardBuilder(
       myId: myId,
       loading: const Scaffold(body: _Loading()),
-      builder: (context, room, board) => room.members.length == 1
-          ? _alone(context, room, board)
-          : _together(context, room, board),
+      builder: _content,
     ),
   );
 
-  Widget _together(BuildContext context, Room room, ChoreBoard board) {
+  Widget _content(BuildContext context, Room room, ChoreBoard board) {
     final c = context.colors;
+    final alone = room.members.length == 1;
+    final scene = RoomLight.at(board.now).colors(context);
     return Scaffold(
-      backgroundColor: c.accentSecondarySoft,
+      backgroundColor: scene.wall,
       body: CustomScrollView(
         // No bounce: the colors above and below the content differ.
         physics: const ClampingScrollPhysics(),
@@ -73,7 +78,7 @@ class HomePage extends StatelessWidget {
           SliverFillRemaining(
             hasScrollBody: false,
             child: ColoredBox(
-              color: c.sceneFloor,
+              color: scene.floor,
               child: Container(
                 padding: EdgeInsets.fromLTRB(
                   AppSpacing.screen,
@@ -88,66 +93,19 @@ class HomePage extends StatelessWidget {
                     top: Radius.circular(36),
                   ),
                 ),
-                child: _chores(context, room, board, week: true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.s16,
+                  children: [
+                    if (alone) InviteCard(room),
+                    _chores(context, room, board, week: !alone),
+                    if (alone) const WheelLockedCard(),
+                  ],
+                ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _alone(BuildContext context, Room room, ChoreBoard board) {
-    final c = context.colors;
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.s16,
-            AppSpacing.screen,
-            AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            Row(
-              spacing: AppSpacing.s12,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSpacing.s4,
-                    children: [
-                      Text(
-                        room.name,
-                        style: AppTextStyles.display.copyWith(fontSize: 38),
-                      ),
-                      Text(
-                        LocaleKeys.home_aloneDetails.tr(),
-                        style: AppTextStyles.body
-                            .weight(FontWeight.w600)
-                            .copyWith(color: c.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                Roommates(room.members, onTap: onRoom),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            PigScene(
-              pig: Assets.images.pigs.hero,
-              text: LocaleKeys.home_alone.tr(),
-              blob: c.accentSecondary.withValues(alpha: 0.4),
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            InviteCard(room),
-            const SizedBox(height: AppSpacing.s20),
-            _chores(context, room, board),
-            const SizedBox(height: AppSpacing.s16),
-            const WheelLockedCard(),
-          ],
-        ),
       ),
     );
   }
@@ -162,6 +120,12 @@ class HomePage extends StatelessWidget {
     final my = board.today
         .where((turn) => turn.member?.id == board.myId)
         .firstOrNull;
+    final others = [
+      for (final turn in board.today)
+        if (turn != my) turn,
+    ];
+    // Without them the screen would be empty.
+    final next = others.isEmpty ? board.next(2) : const <Turn>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
@@ -178,34 +142,62 @@ class HomePage extends StatelessWidget {
           DutyWeek(board),
           const SizedBox(height: 6),
         ],
-        _RoomChoresTitle(board.today.length, onAll: onChores),
-        for (final turn in board.today)
-          if (turn != my)
-            TurnCard(
-              turn,
-              board: board,
-              roomId: room.id,
-              onWheel: onWheel,
-              onEdit: (chore) => unawaited(
-                showEditChoreSheet(
-                  context,
-                  chore: chore,
-                  board: board,
-                  roomId: room.id,
-                  newCubit: newSaveCubit,
-                ),
+        if (my == null || others.isNotEmpty)
+          _Title(
+            board.today.isEmpty
+                ? LocaleKeys.home_today.tr()
+                : LocaleKeys.home_roomChores.tr(
+                    args: ['${board.today.length}'],
+                  ),
+            onAll: onChores,
+          ),
+        if (board.today.isEmpty) EmptyDay(board, onAdd: onAdd),
+        for (final turn in others)
+          TurnCard(
+            turn,
+            board: board,
+            roomId: room.id,
+            onWheel: onWheel,
+            onEdit: (chore) => unawaited(
+              showEditChoreSheet(
+                context,
+                chore: chore,
+                board: board,
+                roomId: room.id,
+                newCubit: newSaveCubit,
               ),
             ),
+          ),
+        if (next.isNotEmpty) ...[
+          if (board.today.isEmpty) const SizedBox(height: 2),
+          _Title(
+            LocaleKeys.home_next.tr(),
+            onAll: board.today.isEmpty ? null : onChores,
+          ),
+          for (final turn in next)
+            ChoreCard(
+              title: turn.chore.title,
+              details: [
+                ChoreText.capital(ChoreText.day(turn.due, board.now)),
+                ChoreText.who(turn, board.myId),
+                ChoreText.due(turn, board.now),
+              ].join(' · '),
+              leading: ChoreIconTile(turn.chore.icon, size: 40),
+              trailing: PointsText('+${turn.chore.points}'),
+            ),
+        ],
       ],
     );
   }
 }
 
-class _RoomChoresTitle extends StatelessWidget {
-  const _RoomChoresTitle(this.count, {required this.onAll});
+class _Title extends StatelessWidget {
+  const _Title(this.text, {required this.onAll});
 
-  final int count;
-  final VoidCallback onAll;
+  final String text;
+
+  /// Opens all chores.
+  final VoidCallback? onAll;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -213,26 +205,24 @@ class _RoomChoresTitle extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     spacing: AppSpacing.s12,
     children: [
-      Text(
-        LocaleKeys.home_roomChores.tr(args: ['$count']),
-        style: AppTextStyles.heading.copyWith(fontSize: 20),
-      ),
-      Semantics(
-        container: true,
-        button: true,
-        child: Pressable(
-          onTap: onAll,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              LocaleKeys.home_allChores.tr(),
-              style: AppTextStyles.label.copyWith(
-                color: context.colors.accentTertiary,
+      Text(text, style: AppTextStyles.heading.copyWith(fontSize: 20)),
+      if (onAll != null)
+        Semantics(
+          container: true,
+          button: true,
+          child: Pressable(
+            onTap: onAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                LocaleKeys.home_allChores.tr(),
+                style: AppTextStyles.label.copyWith(
+                  color: context.colors.accentTertiary,
+                ),
               ),
             ),
           ),
         ),
-      ),
     ],
   );
 }
