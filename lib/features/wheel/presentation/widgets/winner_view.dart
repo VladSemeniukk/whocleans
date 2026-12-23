@@ -69,47 +69,55 @@ class WinnerView extends StatelessWidget {
             AppSpacing.screen,
             bottomGap(context),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _grow(
-                  Center(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _chip(context),
-                          const SizedBox(height: AppSpacing.s20),
-                          _portrait(c),
-                          const SizedBox(height: AppSpacing.s16),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              winner.name.toUpperCase(),
-                              style: AppTextStyles.hero.copyWith(
-                                fontSize: 72,
-                                height: 1.1,
+          // One screen that does not scroll.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _grow(
+                    // A long name of the chore makes all of it a little smaller:
+                    // it must not go under the bubble.
+                    LayoutBuilder(
+                      builder: (context, box) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: Column(
+                            children: [
+                              _chip(context),
+                              const SizedBox(height: AppSpacing.s20),
+                              _portrait(c),
+                              const SizedBox(height: AppSpacing.s16),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  winner.name.toUpperCase(),
+                                  style: AppTextStyles.hero.copyWith(
+                                    fontSize: 72,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
-                            ),
+                              Text(
+                                details,
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.heading.copyWith(
+                                  fontSize: 28,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.s16),
+                              _points(c),
+                            ],
                           ),
-                          Text(
-                            details,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.heading.copyWith(fontSize: 28),
-                          ),
-                          const SizedBox(height: AppSpacing.s16),
-                          _points(c),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              // They do not scroll: with a larger text nothing would be left
-              // for the winner.
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: _rise(
+                const SizedBox(height: AppSpacing.s8),
+                _rise(
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -128,8 +136,8 @@ class WinnerView extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
