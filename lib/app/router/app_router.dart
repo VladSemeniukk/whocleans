@@ -34,6 +34,7 @@ import '../../features/session/presentation/start_page.dart';
 import '../../features/wheel/presentation/wheel_cubit.dart';
 import '../../features/wheel/presentation/wheel_page.dart';
 import '../di.dart';
+import 'burst_page.dart';
 import 'main_shell.dart';
 import 'routes.dart';
 import 'session_redirect.dart';
@@ -189,9 +190,13 @@ GoRouter createRouter(SessionCubit session) {
       ),
       GoRoute(
         path: Routes.choreDone,
-        builder: (context, state) => ChoreDonePage(
-          points: state.extra! as int,
-          onHome: () => context.go(Routes.home),
+        pageBuilder: (context, state) => BurstPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          child: ChoreDonePage(
+            points: state.extra! as int,
+            onHome: () => context.go(Routes.home),
+          ),
         ),
       ),
       GoRoute(

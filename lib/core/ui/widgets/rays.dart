@@ -8,18 +8,23 @@ class RaysPainter extends CustomPainter {
   const RaysPainter({
     required this.background,
     required this.ray,
-    this.center = 0.36,
+    this.center = defaultCenter,
   });
 
   final Color background;
   final Color ray;
   final double center;
 
+  static const defaultCenter = 0.36;
   static const _count = 16;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    canvas
+      // The rays are longer than the page: without this they stay on the
+      // neighbour page when this one slides away.
+      ..clipRect(Offset.zero & size)
+      ..drawRect(Offset.zero & size, Paint()..color = background);
     final middle = Offset(size.width / 2, size.height * center);
     final radius = size.longestSide * 1.2;
     const step = 2 * pi / _count;
