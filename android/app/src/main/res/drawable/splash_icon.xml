@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ draws the icon of the splash screen in 288 dp: the pig in it
-     is 128 dp, as everywhere else. -->
+<!-- Android 12+ draws this in 288 dp, whatever its own size: that is why the
+     inset is in percent. The pig comes out 128 dp, as in the app. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/splash_pig"
-    android:inset="80dp" />
+    android:inset="27.78%" />
