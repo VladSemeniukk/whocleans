@@ -10,6 +10,7 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/theme/bottom_gap.dart';
+import '../../../../core/ui/widgets/failure_view.dart';
 import '../../../../core/ui/widgets/comic_card.dart';
 import '../../../../core/ui/widgets/confirm_sheet.dart';
 import '../../../../gen/locale_keys.gen.dart';
@@ -67,7 +68,13 @@ class RoomPage extends StatelessWidget {
             ? Center(
                 child: failure == null
                     ? const CircularProgressIndicator()
-                    : Text(failure.text, textAlign: TextAlign.center),
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(AppSpacing.screen),
+                        child: FailureView(
+                          failure,
+                          onRetry: context.read<RoomCubit>().retry,
+                        ),
+                      ),
               )
             : ListView(
                 padding: EdgeInsets.fromLTRB(

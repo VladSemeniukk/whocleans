@@ -42,9 +42,13 @@ In Ukrainian the app is called **«Хто миє?»**, "Who's washing up?".
 - [x] Rooms and joining by code
 - [x] Chores, turns and points
 - [x] The wheel
-- [ ] App Store and Google Play
+- [x] Meeting the pig: the onboarding
+- [ ] Fair points: roommates confirm new chores and can object
+- [ ] Swaps and notifications
+- [ ] Streaks and reactions
+- [ ] Google Play, then the App Store
 
-Later: photo proof, swaps, streaks, and a wardrobe for the pig.
+Later: photo proof and a wardrobe for the pig.
 
 ## Under the hood
 

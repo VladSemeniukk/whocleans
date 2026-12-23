@@ -21,15 +21,16 @@ class SetupScaffold extends StatelessWidget {
     this.failure,
     this.background,
     this.centered = false,
+    this.stretched = false,
   });
 
   final List<Widget> children;
   final List<Widget> actions;
   final VoidCallback? onBack;
 
-  /// The place on the way to the room, from 1 to [steps]. Next to the back
-  /// button.
-  final int? step;
+  /// The place on the way to the room, up to [steps]. Next to the back
+  /// button. The onboarding is a part of the first step.
+  final double? step;
 
   /// The profile, the kind of home, its chores, the invitation.
   static const steps = 4;
@@ -41,10 +42,20 @@ class SetupScaffold extends StatelessWidget {
   /// Puts [children] in the middle of the free height.
   final bool centered;
 
+  /// One of [children] is [Expanded] and takes the free height.
+  final bool stretched;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final gap = bottomGap(context);
+    final content = Column(
+      mainAxisAlignment: centered
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
     return Scaffold(
       backgroundColor: background,
       body: SafeArea(
@@ -52,7 +63,7 @@ class SetupScaffold extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (onBack case final onBack?)
+            if (onBack != null || step != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.screen,
@@ -63,7 +74,10 @@ class SetupScaffold extends StatelessWidget {
                 child: Row(
                   spacing: AppSpacing.s16,
                   children: [
-                    RoundBackButton(onTap: onBack),
+                    if (onBack case final onBack?)
+                      RoundBackButton(onTap: onBack)
+                    else
+                      const SizedBox.square(dimension: 44),
                     if (step case final step?)
                       Expanded(
                         child: Row(
@@ -71,15 +85,7 @@ class SetupScaffold extends StatelessWidget {
                           children: [
                             for (var i = 1; i <= steps; i++)
                               Expanded(
-                                child: Container(
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: i <= step
-                                        ? c.accentSecondary
-                                        : c.bgMuted,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
+                                child: _Progress((step - i + 1).clamp(0, 1)),
                               ),
                           ],
                         ),
@@ -100,13 +106,9 @@ class SetupScaffold extends StatelessWidget {
                           ? box.maxHeight - AppSpacing.s32
                           : 0,
                     ),
-                    child: Column(
-                      mainAxisAlignment: centered
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: children,
-                    ),
+                    child: stretched
+                        ? IntrinsicHeight(child: content)
+                        : content,
                   ),
                 ),
               ),
@@ -138,6 +140,33 @@ class SetupScaffold extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Progress extends StatelessWidget {
+  const _Progress(this.value);
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(4);
+    return Container(
+      height: 8,
+      alignment: AlignmentDirectional.centerStart,
+      decoration: BoxDecoration(color: c.bgMuted, borderRadius: radius),
+      child: FractionallySizedBox(
+        widthFactor: value,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.accentSecondary,
+            borderRadius: radius,
+          ),
+          child: const SizedBox(height: 8),
         ),
       ),
     );

@@ -101,7 +101,13 @@
   },
   "errors": {
     "network": "No internet. Check the connection and try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "offline": "No connection",
+    "offlineBubble": "Oink?! Where did the internet go?",
+    "offlineDetails": "The wheel and the chores need the internet. Check the connection and try again.",
+    "broken": "Something went wrong",
+    "brokenBubble": "Somebody spilled water on the server. Not me. Probably.",
+    "brokenDetails": "It is not your fault. Try again in a minute."
   },
   "wheel": {
     "title": "The wheel",
@@ -136,7 +142,8 @@
     "signOut": "Sign out",
     "done": "Done",
     "close": "Close",
-    "save": "Save"
+    "save": "Save",
+    "skip": "Skip"
   },
   "signIn": {
     "title": "Oink! Let's get acquainted",
@@ -349,5 +356,38 @@
     "toys": "Put away the toys",
     "pet": "Feed the pet",
     "groceries": "Buy groceries"
+  },
+  "intro": {
+    "tagline": "Fair shares of cleaning",
+    "loading": "Counting who cleans today…"
+  },
+  "onboarding": {
+    "whoTitle": "Who lives in your dirty dishes?",
+    "whoDetails": "Something in there moves and oinks. Take a look!",
+    "whoBubble": "…oink?",
+    "look": "Take a look",
+    "meetBubble": "Oink! I am Hriazniulka. From now on I live in your room and keep an eye on it.",
+    "meetDetails": "The cleaner the room, the happier the pig",
+    "hello": "Hi, Hriazniulka!",
+    "question": "Who washes the pot?",
+    "demo": "Demo · made-up roommates",
+    "snorer": "Snorer",
+    "sonya": "Sleepyhead",
+    "cat": "Mr Whiskers",
+    "you": "You",
+    "bubble": "Your turn to spin!",
+    "theyWash": "washes the pot after the dumplings",
+    "youWash": "wash the pot after the dumplings",
+    "due": "by dawn",
+    "fair": "There. Fair, and no arguing!",
+    "want": "I want this with my roommates",
+    "again": "Spin again"
+  },
+  "signOut": {
+    "title": "Sign out for sure?",
+    "kept": "Your profile, room, chores and points stay",
+    "back": "To come back, sign in with the same Google account",
+    "confirm": "Sign out",
+    "stay": "Stay"
   }
 }

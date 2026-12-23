@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/auth/auth_module.dart';
 import '../features/chores/chores_module.dart';
+import '../features/onboarding/onboarding_module.dart';
 import '../features/profile/profile_module.dart';
 import '../features/room/room_module.dart';
 import '../features/session/presentation/session_cubit.dart';
@@ -15,6 +16,7 @@ final sl = GetIt.instance;
 /// Collects the modules of all features.
 void setupDi({required SharedPreferences prefs}) {
   sl.registerSingleton<SharedPreferences>(prefs);
+  registerOnboarding(sl);
   registerAuth(sl);
   registerProfile(sl);
   registerRoom(sl);

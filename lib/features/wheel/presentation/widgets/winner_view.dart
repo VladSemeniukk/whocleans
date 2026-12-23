@@ -7,46 +7,53 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/theme/bottom_gap.dart';
-import '../../../../core/ui/widgets/app_button.dart';
 import '../../../../core/ui/widgets/confetti.dart';
 import '../../../../core/ui/widgets/pig_scene.dart';
 import '../../../../core/ui/widgets/rays.dart';
 import '../../../../core/ui/widgets/themed_svg.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
-import '../../../chores/domain/entities/chore.dart';
-import '../../../chores/presentation/widgets/chore_text.dart';
 import '../../../chores/presentation/widgets/points.dart';
 import '../../../profile/presentation/widgets/pig_avatar.dart';
 import '../../../room/domain/entities/room.dart';
 
-/// Figma `v2-04 Переможець`, without the swap.
+/// Figma `v2-04 Переможець`, without the swap, and `v2-66 Онбординг ·
+/// демо-переможець`.
 class WinnerView extends StatelessWidget {
   const WinnerView({
     super.key,
     required this.winner,
-    required this.chore,
-    required this.mine,
+    required this.details,
+    required this.points,
+    required this.due,
     required this.color,
     required this.appear,
-    required this.onClose,
+    required this.bubble,
+    required this.actions,
   });
 
   final Member winner;
-  final Chore chore;
-  final bool mine;
+
+  /// What they do now.
+  final String details;
+  final int points;
+
+  /// By when, after the points.
+  final String due;
 
   /// Of the winner's sector on the wheel.
   final Color color;
 
   /// Brings in the winner first, then what is below.
   final Animation<double> appear;
-  final VoidCallback onClose;
+
+  /// What the pig says.
+  final String bubble;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final due = chore.dueAt!.toLocal();
     return CustomPaint(
       painter: RaysPainter(
         background: color,
@@ -62,57 +69,75 @@ class WinnerView extends StatelessWidget {
             AppSpacing.screen,
             bottomGap(context),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _grow(
-                  Center(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _chip(context),
-                          const SizedBox(height: AppSpacing.s20),
-                          _portrait(c),
-                          const SizedBox(height: AppSpacing.s16),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              winner.name.toUpperCase(),
-                              style: AppTextStyles.hero.copyWith(
-                                fontSize: 72,
-                                height: 1.1,
+          // One screen that does not scroll.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _grow(
+                    // A long name of the chore makes all of it a little smaller:
+                    // it must not go under the bubble.
+                    LayoutBuilder(
+                      builder: (context, box) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: Column(
+                            children: [
+                              _chip(context),
+                              const SizedBox(height: AppSpacing.s20),
+                              _portrait(c),
+                              const SizedBox(height: AppSpacing.s16),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  winner.name.toUpperCase(),
+                                  style: AppTextStyles.hero.copyWith(
+                                    fontSize: 72,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
-                            ),
+                              Text(
+                                details,
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.heading.copyWith(
+                                  fontSize: 28,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.s16),
+                              _points(c),
+                            ],
                           ),
-                          Text(
-                            chore.title,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.heading.copyWith(fontSize: 28),
-                          ),
-                          const SizedBox(height: AppSpacing.s16),
-                          _points(c, due),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              _rise(
-                PigScene(
-                  pig: Assets.images.pigs.hero,
-                  text: LocaleKeys.wheel_luck.tr(),
-                  size: 120,
+                const SizedBox(height: AppSpacing.s8),
+                _rise(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PigScene(
+                        pig: Assets.images.pigs.hero,
+                        text: bubble,
+                        size: 120,
+                      ),
+                      for (final (i, action) in actions.indexed)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: i == 0 ? 0 : AppSpacing.s8,
+                          ),
+                          child: action,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              _rise(
-                AppButton(
-                  label: (mine ? LocaleKeys.wheel_accept : LocaleKeys.wheel_ok)
-                      .tr(),
-                  onTap: onClose,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -218,7 +243,7 @@ class WinnerView extends StatelessWidget {
     ),
   );
 
-  Widget _points(AppColors c, DateTime due) {
+  Widget _points(AppColors c) {
     final style = AppTextStyles.bodyStrong.copyWith(fontSize: 15);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -230,8 +255,8 @@ class WinnerView extends StatelessWidget {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          PointsText('+${chore.points}', style: style, coin: 17),
-          Text(' · ${ChoreText.by(due.hour * 60 + due.minute)}', style: style),
+          PointsText('+$points', style: style, coin: 17),
+          Text(' · $due', style: style),
         ],
       ),
     );

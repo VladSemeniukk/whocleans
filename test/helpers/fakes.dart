@@ -31,6 +31,9 @@ class FakeBackend {
 
   AuthUser? user;
   Profile? profile;
+
+  /// Everything inside the room fails with it.
+  Failure? failure;
   final Map<String, Room> rooms;
 
   /// Of the only room.
@@ -44,6 +47,11 @@ class FakeBackend {
   late final ChoreRepository choreRepository = _FakeChores(this);
 
   void changed() => _changes.add(null);
+
+  Result<T> answer<T>(T value) => switch (failure) {
+    null => Ok(value),
+    final failure => Err(failure),
+  };
 
   Stream<T> live<T>(T Function() read) => Stream.multi((controller) {
     controller.add(read());
@@ -118,7 +126,7 @@ class _FakeRooms implements RoomRepository {
 
   @override
   Stream<Result<Room>> watch(String roomId) =>
-      _backend.live(() => Ok(_backend.rooms[roomId]!));
+      _backend.live(() => _backend.answer(_backend.rooms[roomId]!));
 
   @override
   Future<Result<Room>> findByCode(RoomCode code) async {
@@ -202,11 +210,11 @@ class _FakeChores implements ChoreRepository {
 
   @override
   Stream<Result<List<Chore>>> watch(String roomId) =>
-      _backend.live(() => Ok([..._backend.chores]));
+      _backend.live(() => _backend.answer([..._backend.chores]));
 
   @override
   Stream<Result<List<DoneChore>>> watchDone(String roomId, DateTime monday) =>
-      _backend.live(() => Ok([..._backend.done]));
+      _backend.live(() => _backend.answer([..._backend.done]));
 
   @override
   Future<Result<void>> create({

@@ -80,9 +80,11 @@ flutter:
     - assets/icons/
     - assets/icons/bubbles/
     - assets/icons/chores/
+    - assets/icons/states/
     - assets/icons/tabs/
     - assets/icons/wheel/
     - assets/images/
+    - assets/images/kitchen/
     - assets/images/pigs/
     - assets/images/room/
     - assets/sounds/

@@ -42,6 +42,7 @@ lib/
 
 - спільні віджети з `presentation/widgets/` (`PigAvatar`, `InviteCard`, `TurnCard`, `PointsText`, `BoardBuilder`, `WheelLockedCard`);
 - `RoomCubit`, `ChoresCubit` і `ChoreActionCubit`: кімнату і справи показують головна, рейтинг, вкладка справ і колесо;
+- `WheelGame`, `WheelStage`, `WinnerView` і `WheelDisc`: справжнє колесо крутять і в онбордингу, з вигаданими сусідами;
 - `NewChorePage`: ту саму форму відкриває створення кімнати;
 - `RoomRepositoryImpl` бере `ChoreDto` і `WeekDto` з `chores/data`: кімната створюється і зникає разом зі справами, однією транзакцією.
 
@@ -54,6 +55,8 @@ lib/
 `SessionCubit` один на застосунок: стежить за входом і профілем. Екрани входу й кімнати лише змінюють дані, а переходи між ними робить `app/router/session_redirect.dart` за станом сесії:
 
 `SessionSignedOut → SessionNeedsProfile → SessionNeedsRoom → SessionInRoom`
+
+Поки телефон не бачив онбордингу (`Onboarding.seen`), `SessionSignedOut` веде туди, а не на вхід. Без мережі Firestore мовчить про профіль, якого немає на телефоні, тому через 10 секунд `SessionCubit` сам каже `NetworkFailure`.
 
 База даних: [database.md](database.md).
 
@@ -68,7 +71,7 @@ lib/
 | `already-exists`, `aborted` | `ConflictFailure` |
 | решта | `UnexpectedFailure`, деталі в лозі |
 
-Екран показує `failure.text` з `core/ui/failure_text.dart`.
+Якщо екрану нема що показати, на ньому `FailureView` або `FailurePage` («Немає звʼязку» чи «Щось пішло не так»). Помилку дії показує `failure.text` з `core/ui/failure_text.dart`.
 
 ```dart
 Future<Result<Room>> findByCode(String code) => firebaseCall(() async { ... });

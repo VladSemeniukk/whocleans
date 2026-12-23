@@ -7,6 +7,7 @@ import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/app_button.dart';
 import '../../../../core/ui/widgets/comic_card.dart';
 import '../../../../core/ui/widgets/pressable.dart';
+import '../../../../core/ui/widgets/title_text.dart';
 import '../../../../core/ui/widgets/setup_scaffold.dart';
 import '../../../../core/ui/widgets/talking_pig.dart';
 import '../../../../gen/assets.gen.dart';
@@ -116,7 +117,7 @@ class _Choice extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.s8),
-                    Text(
+                    TitleText(
                       title,
                       style: AppTextStyles.display.copyWith(height: 0.95),
                     ),
