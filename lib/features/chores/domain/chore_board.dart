@@ -112,6 +112,9 @@ class ChoreBoard {
       if (!isOverdue(turn) && turn.member == null) turn,
   ];
 
+  /// Today somebody has to spin the wheel, also for a chore that is late.
+  late final bool wheelWaits = today.any((turn) => turn.member == null);
+
   /// The latest first.
   late final List<DoneChore> doneToday = [
     for (final entry in done)

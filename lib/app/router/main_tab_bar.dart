@@ -23,11 +23,15 @@ class MainTabBar extends StatelessWidget {
   const MainTabBar({
     super.key,
     required this.current,
+    required this.wheelWaits,
     required this.onTab,
     required this.onWheel,
   });
 
   final MainTab current;
+
+  /// A chore of today waits until somebody spins the wheel.
+  final bool wheelWaits;
   final ValueChanged<MainTab> onTab;
   final VoidCallback onWheel;
 
@@ -115,7 +119,7 @@ class MainTabBar extends StatelessWidget {
                 ),
               ),
             ),
-            _WheelButton(onTap: () => _felt(onWheel)),
+            _WheelButton(waits: wheelWaits, onTap: () => _felt(onWheel)),
           ],
         ),
       ),
@@ -192,11 +196,65 @@ class _Tab extends StatelessWidget {
   }
 }
 
-/// Figma `Wheel FAB`: opens the wheel over the tabs.
-class _WheelButton extends StatelessWidget {
-  const _WheelButton({required this.onTap});
+/// Figma `Wheel FAB`: opens the wheel over the tabs. While a chore waits for
+/// the wheel, it glows, and every few seconds it spins and flashes.
+class _WheelButton extends StatefulWidget {
+  const _WheelButton({required this.waits, required this.onTap});
 
+  final bool waits;
   final VoidCallback onTap;
+
+  @override
+  State<_WheelButton> createState() => _WheelButtonState();
+}
+
+class _WheelButtonState extends State<_WheelButton>
+    with SingleTickerProviderStateMixin {
+  static const _rest = Duration(seconds: 5);
+
+  late final _spin =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1700),
+      )..addStatusListener((status) {
+        if (status.isCompleted) _timer = Timer(_rest, _call);
+      });
+  // Full of speed at once, then slower and slower, like the big one.
+  late final _turns = _spin.drive(
+    Tween(begin: 0.0, end: 3.0).chain(CurveTween(curve: Curves.easeOutCubic)),
+  );
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.waits) _soon();
+  }
+
+  @override
+  void didUpdateWidget(_WheelButton old) {
+    super.didUpdateWidget(old);
+    if (widget.waits == old.waits) return;
+    _timer?.cancel();
+    // One that spins now comes to its end.
+    if (widget.waits && !_spin.isAnimating) _soon();
+  }
+
+  /// Not together with the opening of the screen.
+  void _soon() => _timer = Timer(const Duration(milliseconds: 600), _call);
+
+  void _call() {
+    if (!mounted || !widget.waits) return;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    unawaited(_spin.forward(from: 0));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _spin.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -205,21 +263,44 @@ class _WheelButton extends StatelessWidget {
       container: true,
       button: true,
       label: LocaleKeys.tabs_wheel.tr(),
+      value: widget.waits ? LocaleKeys.tabs_wheelWaits.tr() : null,
       child: Pressable(
-        onTap: onTap,
+        onTap: widget.onTap,
         scale: 0.9,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: c.accentOrange.withValues(alpha: 0.45),
-                offset: const Offset(0, 6),
-                blurRadius: 18,
-              ),
-            ],
+        child: AnimatedBuilder(
+          animation: _spin,
+          child: RotationTransition(
+            turns: _turns,
+            child: const WheelIcon(size: 66),
           ),
-          child: const WheelIcon(size: 66),
+          builder: (context, wheel) {
+            // Up and down again within a spin.
+            final flash = math.sin(_spin.value * math.pi);
+            return AnimatedContainer(
+              duration: _spin.isAnimating
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: c.accentOrange.withValues(alpha: 0.45),
+                    offset: const Offset(0, 6),
+                    blurRadius: 18,
+                  ),
+                  if (widget.waits)
+                    BoxShadow(
+                      color: c.accentHighlight.withValues(
+                        alpha: 0.7 + 0.3 * flash,
+                      ),
+                      blurRadius: 12 + 14 * flash,
+                      spreadRadius: 3 + 5 * flash,
+                    ),
+                ],
+              ),
+              child: wheel,
+            );
+          },
         ),
       ),
     );

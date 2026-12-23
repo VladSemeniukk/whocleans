@@ -116,8 +116,10 @@ GoRouter createRouter(SessionCubit session) {
       ),
       // Branches in the order of MainTab.
       StatefulShellRoute.indexedStack(
-        builder: (_, _, navigationShell) =>
-            MainShell(navigationShell: navigationShell),
+        builder: (_, _, navigationShell) => _InRoom(
+          builder: (me) =>
+              MainShell(myId: me.id, navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

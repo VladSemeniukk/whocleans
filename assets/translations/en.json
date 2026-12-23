@@ -4,7 +4,8 @@
     "home": "Home",
     "rating": "Rating",
     "chores": "Chores",
-    "wheel": "The wheel"
+    "wheel": "The wheel",
+    "wheelWaits": "A chore waits for a spin"
   },
   "home": {
     "alone": "Cleaning alone is sad. Call your roommates!",
