@@ -51,71 +51,69 @@ class _ChoresPageState extends State<ChoresPage> {
     return Scaffold(
       body: ChoreActionListener(
         onCompleted: widget.onCompleted,
-        child: SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.screen,
-              AppSpacing.s8,
-              AppSpacing.screen,
-              // Clear of the floating tab bar.
-              AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            // The list goes on under the status bar.
+            AppSpacing.s8 + MediaQuery.paddingOf(context).top,
+            AppSpacing.screen,
+            // Clear of the floating tab bar.
+            AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.s12,
+              runSpacing: AppSpacing.s8,
+              children: [
+                Text(
+                  LocaleKeys.chores_title.tr(),
+                  style: AppTextStyles.display.copyWith(fontSize: 38),
+                ),
+                _AddButton(onTap: widget.onAdd),
+              ],
             ),
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.s12,
-                runSpacing: AppSpacing.s8,
-                children: [
-                  Text(
-                    LocaleKeys.chores_title.tr(),
-                    style: AppTextStyles.display.copyWith(fontSize: 38),
-                  ),
-                  _AddButton(onTap: widget.onAdd),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              Segments(
-                strong: true,
-                options: {
-                  _Tab.today: LocaleKeys.chores_today.tr(),
-                  _Tab.week: LocaleKeys.chores_week.tr(),
-                  _Tab.all: LocaleKeys.chores_all.tr(),
-                },
-                selected: _tab,
-                onSelect: (tab) => setState(() => _tab = tab),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              BoardBuilder(
-                myId: widget.myId,
-                loading: const _Loading(),
-                builder: (context, room, board) => switch (_tab) {
-                  _Tab.today => TodayTab(
-                    board: board,
-                    roomId: room.id,
-                    onAdd: widget.onAdd,
-                    onWheel: widget.onWheel,
-                    onEdit: (chore) => unawaited(
-                      showEditChoreSheet(
-                        context,
-                        chore: chore,
-                        board: board,
-                        roomId: room.id,
-                        newCubit: widget.newSaveCubit,
-                      ),
+            const SizedBox(height: AppSpacing.s12),
+            Segments(
+              strong: true,
+              options: {
+                _Tab.today: LocaleKeys.chores_today.tr(),
+                _Tab.week: LocaleKeys.chores_week.tr(),
+                _Tab.all: LocaleKeys.chores_all.tr(),
+              },
+              selected: _tab,
+              onSelect: (tab) => setState(() => _tab = tab),
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            BoardBuilder(
+              myId: widget.myId,
+              loading: const _Loading(),
+              builder: (context, room, board) => switch (_tab) {
+                _Tab.today => TodayTab(
+                  board: board,
+                  roomId: room.id,
+                  onAdd: widget.onAdd,
+                  onWheel: widget.onWheel,
+                  onEdit: (chore) => unawaited(
+                    showEditChoreSheet(
+                      context,
+                      chore: chore,
+                      board: board,
+                      roomId: room.id,
+                      newCubit: widget.newSaveCubit,
                     ),
                   ),
-                  _Tab.week => WeekTab(board: board),
-                  _Tab.all => AllTab(
-                    board: board,
-                    roomId: room.id,
-                    newSaveCubit: widget.newSaveCubit,
-                  ),
-                },
-              ),
-            ],
-          ),
+                ),
+                _Tab.week => WeekTab(board: board),
+                _Tab.all => AllTab(
+                  board: board,
+                  roomId: room.id,
+                  newSaveCubit: widget.newSaveCubit,
+                ),
+              },
+            ),
+          ],
         ),
       ),
     );
