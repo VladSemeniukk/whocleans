@@ -34,10 +34,12 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.statusDangerSoft,
     required this.bgHighlight,
     required this.accentOrangeSoft,
+    required this.accentOrangeMuted,
     required this.accentSecondaryFaint,
     required this.accentTertiaryMuted,
     required this.accentHighlightSoft,
     required this.accentTertiaryFaint,
+    required this.accentSecondaryMuted,
     required this.sceneDay,
     required this.sceneEvening,
     required this.sceneNight,
@@ -109,6 +111,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The chosen difficulty. Not a Figma variable yet.
   final Color accentOrangeSoft;
 
+  /// A card of a swap. Not a Figma variable yet.
+  final Color accentOrangeMuted;
+
   /// The summary of a schedule, a chore icon. Not a Figma variable yet.
   final Color accentSecondaryFaint;
 
@@ -120,6 +125,9 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// The card of a room without chores. Not a Figma variable yet.
   final Color accentTertiaryFaint;
+
+  /// A card of a swap. Not a Figma variable yet.
+  final Color accentSecondaryMuted;
 
   /// The room behind the pig on the home screen.
   final SceneColors sceneDay;
@@ -151,10 +159,12 @@ class AppColors extends ThemeExtension<AppColors> {
     statusDangerSoft: AppPalette.red100,
     bgHighlight: AppPalette.orange50,
     accentOrangeSoft: AppPalette.orange200,
+    accentOrangeMuted: AppPalette.orange300,
     accentSecondaryFaint: AppPalette.teal50,
     accentTertiaryMuted: AppPalette.violet300,
     accentHighlightSoft: AppPalette.yellow50,
     accentTertiaryFaint: AppPalette.violet50,
+    accentSecondaryMuted: AppPalette.teal300,
     sceneDay: SceneColors(
       wall: AppPalette.teal100,
       stripe: AppPalette.teal150,
@@ -205,10 +215,12 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? statusDangerSoft,
     Color? bgHighlight,
     Color? accentOrangeSoft,
+    Color? accentOrangeMuted,
     Color? accentSecondaryFaint,
     Color? accentTertiaryMuted,
     Color? accentHighlightSoft,
     Color? accentTertiaryFaint,
+    Color? accentSecondaryMuted,
     SceneColors? sceneDay,
     SceneColors? sceneEvening,
     SceneColors? sceneNight,
@@ -235,10 +247,12 @@ class AppColors extends ThemeExtension<AppColors> {
     statusDangerSoft: statusDangerSoft ?? this.statusDangerSoft,
     bgHighlight: bgHighlight ?? this.bgHighlight,
     accentOrangeSoft: accentOrangeSoft ?? this.accentOrangeSoft,
+    accentOrangeMuted: accentOrangeMuted ?? this.accentOrangeMuted,
     accentSecondaryFaint: accentSecondaryFaint ?? this.accentSecondaryFaint,
     accentTertiaryMuted: accentTertiaryMuted ?? this.accentTertiaryMuted,
     accentHighlightSoft: accentHighlightSoft ?? this.accentHighlightSoft,
     accentTertiaryFaint: accentTertiaryFaint ?? this.accentTertiaryFaint,
+    accentSecondaryMuted: accentSecondaryMuted ?? this.accentSecondaryMuted,
     sceneDay: sceneDay ?? this.sceneDay,
     sceneEvening: sceneEvening ?? this.sceneEvening,
     sceneNight: sceneNight ?? this.sceneNight,
@@ -271,6 +285,7 @@ class AppColors extends ThemeExtension<AppColors> {
       statusDangerSoft: mix(statusDangerSoft, other.statusDangerSoft),
       bgHighlight: mix(bgHighlight, other.bgHighlight),
       accentOrangeSoft: mix(accentOrangeSoft, other.accentOrangeSoft),
+      accentOrangeMuted: mix(accentOrangeMuted, other.accentOrangeMuted),
       accentSecondaryFaint: mix(
         accentSecondaryFaint,
         other.accentSecondaryFaint,
@@ -278,6 +293,10 @@ class AppColors extends ThemeExtension<AppColors> {
       accentTertiaryMuted: mix(accentTertiaryMuted, other.accentTertiaryMuted),
       accentHighlightSoft: mix(accentHighlightSoft, other.accentHighlightSoft),
       accentTertiaryFaint: mix(accentTertiaryFaint, other.accentTertiaryFaint),
+      accentSecondaryMuted: mix(
+        accentSecondaryMuted,
+        other.accentSecondaryMuted,
+      ),
       sceneDay: SceneColors.lerp(sceneDay, other.sceneDay, t),
       sceneEvening: SceneColors.lerp(sceneEvening, other.sceneEvening, t),
       sceneNight: SceneColors.lerp(sceneNight, other.sceneNight, t),

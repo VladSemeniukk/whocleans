@@ -25,9 +25,11 @@ abstract final class AppPalette {
   static const red500 = Color(0xFFE43B4F);
 
   static const orange200 = Color(0xFFFFC9B0);
+  static const orange300 = Color(0xFFFF9A6E);
   static const orange50 = Color(0xFFFFF1E8);
   static const pink500 = Color(0xFFFF4F7B);
   static const teal150 = Color(0xFFAEE6DD);
+  static const teal300 = Color(0xFF7FDCD3);
   static const teal50 = Color(0xFFE8F8F6);
   static const violet300 = Color(0xFFA08CFF);
   static const violet50 = Color(0xFFF1EDFF);

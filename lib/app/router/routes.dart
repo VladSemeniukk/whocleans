@@ -17,6 +17,9 @@ abstract final class Routes {
   /// After a chore is done. Takes a `Completion` as `extra`.
   static const choreDone = '/chore-done';
 
+  /// A neighbour asks to swap, a `SwapAsk` as `extra`.
+  static const swap = '/swap';
+
   /// The points a neighbour wants for a chore, which is the `extra`.
   static const offer = '/offer';
 

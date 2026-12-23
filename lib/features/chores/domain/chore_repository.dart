@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import 'chore_board.dart';
 import 'entities/chore.dart';
 import 'entities/done_chore.dart';
 
@@ -48,6 +49,28 @@ abstract interface class ChoreRepository {
   Future<Result<void>> answerOffer({
     required String roomId,
     required Chore chore,
+    required bool agree,
+  });
+
+  /// Asks a neighbour to do [chore] this time. `ConflictFailure` when it is no
+  /// longer up to [Swap.from].
+  Future<Result<void>> askSwap({
+    required String roomId,
+    required Chore chore,
+    required Swap swap,
+  });
+
+  /// Takes the question in [chore] back.
+  Future<Result<void>> cancelSwap({
+    required String roomId,
+    required Chore chore,
+  });
+
+  /// With a yes both chores change hands at once. `ConflictFailure` when one
+  /// of them has changed since.
+  Future<Result<void>> answerSwap({
+    required String roomId,
+    required SwapAsk ask,
     required bool agree,
   });
 

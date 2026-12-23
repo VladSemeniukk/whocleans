@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/firebase/firebase_call.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../domain/chore_board.dart';
 import '../domain/chore_repository.dart';
 import '../domain/entities/chore.dart';
 import '../domain/entities/done_chore.dart';
@@ -140,6 +141,7 @@ class ChoreRepositoryImpl implements ChoreRepository {
         final current = _parse(await tx.get(ref));
         if (current == null || current.dueAt != spin.dueAt) return null;
         final room = (await tx.get(_room(roomId))).data()!;
+        if (current.swapped(_memberIds(room)) != null) return null;
         final decided = current.decision(_memberIds(room));
         if (decided != null) return decided;
         tx.update(ref, ChoreDto.spin(spin));
@@ -170,6 +172,79 @@ class ChoreRepositoryImpl implements ChoreRepository {
     // It is about the points on the screen, not about newer ones.
     if (offer == null || offer != chore.offer) return false;
     tx.update(ref, ChoreDto.answerOffer(points: agree ? offer.points : null));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> askSwap({
+    required String roomId,
+    required Chore chore,
+    required Swap swap,
+  }) => _transaction((tx) async {
+    final ref = _chore(roomId, chore.id);
+    final current = _parse(await tx.get(ref));
+    final members = _memberIds((await tx.get(_room(roomId))).data()!);
+    if (current == null ||
+        current.dueAt != swap.dueAt ||
+        !members.contains(swap.to) ||
+        !current.canGive(swap.from, members, DateTime.now())) {
+      return false;
+    }
+    tx.update(ref, ChoreDto.swap(swap));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> cancelSwap({
+    required String roomId,
+    required Chore chore,
+  }) => _transaction((tx) async {
+    final ref = _chore(roomId, chore.id);
+    // Answered in the meantime.
+    if (_parse(await tx.get(ref))?.swap != chore.swap) return false;
+    tx.update(ref, ChoreDto.swap(null));
+    return true;
+  });
+
+  @override
+  Future<Result<void>> answerSwap({
+    required String roomId,
+    required SwapAsk ask,
+    required bool agree,
+  }) => _transaction((tx) async {
+    final SwapAsk(:chore, :inReturn, :swap) = ask;
+    final now = DateTime.now();
+    final ref = _chore(roomId, chore.id);
+    final current = _parse(await tx.get(ref));
+    final members = _memberIds((await tx.get(_room(roomId))).data()!);
+    if (current == null ||
+        current.swap != swap ||
+        current.dueAt != swap.dueAt ||
+        !current.canGive(swap.from, members, now)) {
+      return false;
+    }
+    if (agree && inReturn != null) {
+      final other = _chore(roomId, inReturn.id);
+      final taken = _parse(await tx.get(other));
+      if (taken == null ||
+          taken.dueAt != swap.inReturn!.dueAt ||
+          !taken.canGive(swap.to, members, now)) {
+        return false;
+      }
+      tx.update(
+        other,
+        ChoreDto.swap(
+          Swap(
+            dueAt: taken.dueAt!,
+            from: swap.to,
+            to: swap.from,
+            inReturn: SwapReturn(choreId: chore.id, dueAt: swap.dueAt),
+            status: SwapStatus.agreed,
+          ),
+        ),
+      );
+    }
+    tx.update(ref, ChoreDto.answerSwap(agree: agree));
     return true;
   });
 

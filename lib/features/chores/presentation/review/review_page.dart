@@ -11,21 +11,21 @@ import '../../../../core/ui/widgets/setup_scaffold.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import 'review_cubit.dart';
 
-/// What the pages about fair points share. Closes once the answer is sent.
+/// What the pages with a question of a neighbour share. Closes once the answer is sent.
 class ReviewPage extends StatelessWidget {
   const ReviewPage({
     super.key,
-    required this.title,
-    required this.badge,
+    this.title,
+    this.badge,
     required this.onClose,
     required this.children,
     this.actions = const [],
   });
 
-  final String title;
+  final String? title;
 
   /// Next to the title.
-  final Widget badge;
+  final Widget? badge;
   final VoidCallback onClose;
   final List<Widget> children;
   final List<Widget> actions;
@@ -55,19 +55,21 @@ class ReviewPage extends StatelessWidget {
           ...actions,
         ],
         children: [
-          Row(
-            spacing: AppSpacing.s12,
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTextStyles.title.copyWith(fontSize: 30),
+          if (title case final title?) ...[
+            Row(
+              spacing: AppSpacing.s12,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.title.copyWith(fontSize: 30),
+                  ),
                 ),
-              ),
-              badge,
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s16),
+                ?badge,
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s16),
+          ],
           for (final (i, child) in children.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.s16),
             child,

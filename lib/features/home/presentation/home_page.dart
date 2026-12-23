@@ -13,6 +13,8 @@ import '../../chores/domain/entities/chore.dart';
 import '../../chores/domain/entities/done_chore.dart';
 import '../../chores/presentation/edit/edit_chore_sheet.dart';
 import '../../chores/presentation/save_chore_cubit.dart';
+import '../../chores/presentation/swap/swap_cubit.dart';
+import '../../chores/presentation/swap/swap_sheet.dart';
 import '../../chores/presentation/widgets/asks.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
 import '../../chores/presentation/widgets/chore_card.dart';
@@ -41,9 +43,11 @@ class HomePage extends StatelessWidget {
     required this.onAdd,
     required this.onCompleted,
     required this.onWheel,
+    required this.onSwapAsk,
     required this.onOffer,
     required this.onEntry,
     required this.newSaveCubit,
+    required this.newSwapCubit,
   });
 
   final String myId;
@@ -52,11 +56,13 @@ class HomePage extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(Completion completion) onCompleted;
   final void Function(Chore chore) onWheel;
+  final void Function(SwapAsk ask) onSwapAsk;
   final void Function(Chore chore) onOffer;
   final void Function(DoneChore entry) onEntry;
 
   /// One for each time the sheet of a chore opens.
   final SaveChoreCubit Function() newSaveCubit;
+  final SwapCubit Function() newSwapCubit;
 
   @override
   Widget build(BuildContext context) => ChoreActionListener(
@@ -131,6 +137,15 @@ class HomePage extends StatelessWidget {
       for (final turn in board.today)
         if (turn != my) turn,
     ];
+    void swap(Turn turn) => unawaited(
+      showSwapSheet(
+        context,
+        turn: turn,
+        board: board,
+        roomId: room.id,
+        newCubit: newSwapCubit,
+      ),
+    );
     // Without them the screen would be empty.
     final next = others.isEmpty ? board.next(2) : const <Turn>[];
     return Column(
@@ -138,11 +153,11 @@ class HomePage extends StatelessWidget {
       spacing: 10,
       children: [
         if (my != null) ...[
-          MyTurnCard(my, board: board, roomId: room.id),
+          MyTurnCard(my, board: board, roomId: room.id, onSwap: () => swap(my)),
           const SizedBox(height: 6),
         ],
         if (board.hasAsks) ...[
-          Asks(board, onOffer: onOffer, onEntry: onEntry),
+          Asks(board, onSwap: onSwapAsk, onOffer: onOffer, onEntry: onEntry),
           const SizedBox(height: 6),
         ],
         if (week) ...[
@@ -169,6 +184,7 @@ class HomePage extends StatelessWidget {
             board: board,
             roomId: room.id,
             onWheel: onWheel,
+            onSwap: swap,
             onEdit: (chore) => unawaited(
               showEditChoreSheet(
                 context,
@@ -191,10 +207,12 @@ class HomePage extends StatelessWidget {
               details: [
                 ChoreText.capital(ChoreText.day(turn.due, board.now)),
                 ChoreText.who(turn, board.myId),
+                ?ChoreText.swap(turn, board),
                 ChoreText.due(turn, board.now),
               ].join(' · '),
               leading: ChoreIconTile(turn.chore.icon, size: 40),
               trailing: PointsText('+${turn.chore.shownPoints}'),
+              onTap: board.canSwap(turn) ? () => swap(turn) : null,
             ),
         ],
       ],

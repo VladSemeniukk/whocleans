@@ -5,6 +5,7 @@ import 'package:whocleans/core/result/failure.dart';
 import 'package:whocleans/core/result/result.dart';
 import 'package:whocleans/features/auth/domain/auth_repository.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
+import 'package:whocleans/features/chores/domain/chore_board.dart';
 import 'package:whocleans/features/chores/domain/chore_repository.dart';
 import 'package:whocleans/features/chores/domain/entities/chore.dart';
 import 'package:whocleans/features/chores/domain/entities/done_chore.dart';
@@ -352,6 +353,68 @@ class _FakeChores implements ChoreRepository {
     return const Ok(null);
   }
 
+  void _setSwap(String id, Swap? swap) => _replace(
+    id,
+    (chore) => _with(
+      chore,
+      dueAt: chore.dueAt,
+      queue: chore.queue,
+      lastDone: chore.lastDone,
+      swap: () => swap,
+    ),
+  );
+
+  @override
+  Future<Result<void>> askSwap({
+    required String roomId,
+    required Chore chore,
+    required Swap swap,
+  }) async {
+    _setSwap(chore.id, swap);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> cancelSwap({
+    required String roomId,
+    required Chore chore,
+  }) async {
+    _setSwap(chore.id, null);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> answerSwap({
+    required String roomId,
+    required SwapAsk ask,
+    required bool agree,
+  }) async {
+    final swap = ask.swap;
+    _setSwap(
+      ask.chore.id,
+      Swap(
+        dueAt: swap.dueAt,
+        from: swap.from,
+        to: swap.to,
+        inReturn: swap.inReturn,
+        status: agree ? SwapStatus.agreed : SwapStatus.refused,
+      ),
+    );
+    if (ask.inReturn case final other? when agree) {
+      _setSwap(
+        other.id,
+        Swap(
+          dueAt: other.dueAt!,
+          from: swap.to,
+          to: swap.from,
+          inReturn: SwapReturn(choreId: ask.chore.id, dueAt: swap.dueAt),
+          status: SwapStatus.agreed,
+        ),
+      );
+    }
+    return const Ok(null);
+  }
+
   Future<Result<void>> _changeEntry(
     DoneChore entry, {
     DateTime? at,
@@ -418,6 +481,7 @@ class _FakeChores implements ChoreRepository {
     Spin? spin,
     Tally? tally,
     int? answered,
+    Swap? Function()? swap,
   }) => Chore(
     id: chore.id,
     title: chore.title,
@@ -431,6 +495,7 @@ class _FakeChores implements ChoreRepository {
     assigneeId: chore.assigneeId,
     byWheel: chore.byWheel,
     spin: spin ?? chore.spin,
+    swap: swap == null ? chore.swap : swap(),
     pausedUntil: chore.pausedUntil,
     lastDone: lastDone,
     offer: answered == null ? chore.offer : null,

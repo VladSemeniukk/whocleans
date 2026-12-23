@@ -310,12 +310,102 @@ service cloud.firestore {
         }
 
         // The wheel has already decided about this deadline, and who it
-        // picked still lives here.
+        // picked still lives here. Or somebody has taken it over.
         function decided() {
           let spin = resource.data.get('spin', null);
-          return spin != null
+          return swapped() || (spin != null
             && spin.dueAt == resource.data.dueAt
-            && spin.winner in membersAfter();
+            && spin.winner in membersAfter());
+        }
+
+        function swapBefore() {
+          return resource.data.get('swap', null);
+        }
+
+        function swapped() {
+          let swap = swapBefore();
+          return swap != null
+            && swap.status == 'agreed'
+            && swap.dueAt == resource.data.dueAt
+            && swap.to in membersAfter();
+        }
+
+        // This time of the chore goes from one neighbour to another one, for
+        // a time of another chore or for nothing. Whose turn it is only the
+        // app knows; without the yes of `to` nothing happens anyway.
+        function validSwap() {
+          let swap = chore().swap;
+          return !swapped()
+            && swap.keys().hasOnly(['dueAt', 'from', 'to', 'inReturn', 'status'])
+            && swap.dueAt == resource.data.dueAt
+            && request.time < swap.dueAt
+            && swap.from == request.auth.uid
+            && swap.to != request.auth.uid
+            && swap.to in membersAfter()
+            && (swap.inReturn == null
+              || (swap.inReturn.keys().hasOnly(['choreId', 'dueAt'])
+                && swap.inReturn.choreId != choreId
+                && swap.inReturn.dueAt is timestamp));
+        }
+
+        function asksSwap() {
+          return changed().hasOnly(['swap'])
+            && chore().swap != null
+            && chore().swap.status == 'asked'
+            && validSwap();
+        }
+
+        function cancelsSwap() {
+          return changed().hasOnly(['swap'])
+            && chore().swap == null
+            && swapBefore().status == 'asked'
+            && swapBefore().from == request.auth.uid;
+        }
+
+        function answersSwap() {
+          let was = swapBefore();
+          return changed().hasOnly(['swap'])
+            && was != null
+            && chore().swap != null
+            && was.status == 'asked'
+            && was.to == request.auth.uid
+            && was.dueAt == resource.data.dueAt
+            && request.time < was.dueAt
+            && chore().swap.diff(was).affectedKeys().hasOnly(['status'])
+            && (chore().swap.status == 'refused'
+              || (chore().swap.status == 'agreed'
+                && (was.inReturn == null || givesInReturn(was))));
+        }
+
+        function otherChore(id) {
+          return /databases/$(database)/documents/rooms/$(roomId)/chores/$(id);
+        }
+
+        // Both chores change hands in one write.
+        function givesInReturn(ask) {
+          let other = getAfter(otherChore(ask.inReturn.choreId)).data;
+          return other.dueAt == ask.inReturn.dueAt
+            && other.swap.dueAt == other.dueAt
+            && other.swap.status == 'agreed'
+            && other.swap.from == request.auth.uid
+            && other.swap.to == ask.from;
+        }
+
+        // The other half of it: the chore they wanted for theirs.
+        function returnsSwap() {
+          let swap = chore().swap;
+          let path = otherChore(swap.inReturn.choreId);
+          let ask = get(path).data.swap;
+          return changed().hasOnly(['swap'])
+            && swap.status == 'agreed'
+            && validSwap()
+            && ask.status == 'asked'
+            && ask.from == swap.to
+            && ask.to == request.auth.uid
+            && ask.dueAt == swap.inReturn.dueAt
+            && ask.inReturn.choreId == choreId
+            && ask.inReturn.dueAt == resource.data.dueAt
+            && getAfter(path).data.swap.status == 'agreed';
         }
 
         // Once for each deadline: nobody spins again until they like it.
@@ -352,7 +442,8 @@ service cloud.firestore {
           && chore().createdBy == request.auth.uid
           && chore().createdAt == request.time;
         allow update: if livesHere()
-          && (completes() || edits() || spins() || agrees() || refuses());
+          && (completes() || edits() || spins() || agrees() || refuses()
+            || asksSwap() || cancelsSwap() || answersSwap() || returnsSwap());
         allow delete: if livesHere();
       }
 

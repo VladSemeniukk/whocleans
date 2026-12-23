@@ -406,6 +406,113 @@ const objection = (uid, changes = {}) => ({
 const longAgo = (field, hours) => env.withSecurityRulesDisabled((context) =>
   updateDoc(weekPath(context.firestore()), {[`done.${KEY}.${field}`]: Timestamp.fromMillis(Date.now() - hours * 60 * 60 * 1000)}));
 
+const swapOf = (from, to, changes = {}) => ({
+  swap: {dueAt: due, from, to, inReturn: null, status: 'asked', ...changes},
+});
+
+/** Nazar says yes to Vlad: `c1` for `c2`; the options break it. */
+function swapBoth({c1 = {'swap.status': 'agreed'}, c2 = {}, withOther = true} = {}) {
+  const d = db('nazar');
+  const batch = writeBatch(d);
+  batch.update(chorePath(d), c1);
+  if (withOther) {
+    batch.update(chorePath(d, 'c2'), swapOf('nazar', 'vlad', {
+      dueAt: later, inReturn: {choreId: 'c1', dueAt: due}, status: 'agreed', ...c2,
+    }));
+  }
+  return batch.commit();
+}
+
+/** Vlad wants to do `c2` of Nazar for it. */
+async function askForReturn() {
+  await env.withSecurityRulesDisabled((context) =>
+    setDoc(chorePath(context.firestore(), 'c2'), newChore('nazar', {dueAt: later})));
+  await updateDoc(chorePath(db('vlad')), swapOf('vlad', 'nazar', {inReturn: {choreId: 'c2', dueAt: later}}));
+}
+
+test('a neighbour is asked to do a chore, and only they answer', async () => {
+  const [vlad, nazar] = [db('vlad'), db('nazar')];
+  await assertSucceeds(updateDoc(chorePath(vlad), swapOf('vlad', 'nazar')));
+  await assertFails(updateDoc(chorePath(vlad), {'swap.status': 'agreed'}));
+  await assertFails(updateDoc(chorePath(nazar), {'swap.status': 'agreed', points: 5}));
+  await assertFails(updateDoc(chorePath(nazar), {'swap.status': 'agreed', 'swap.to': 'vlad'}));
+  await assertFails(updateDoc(chorePath(nazar), {swap: null}));
+  await assertSucceeds(updateDoc(chorePath(nazar), {'swap.status': 'refused'}));
+  // Another try, taken back, and one more.
+  await assertSucceeds(updateDoc(chorePath(vlad), swapOf('vlad', 'nazar')));
+  await assertSucceeds(updateDoc(chorePath(vlad), {swap: null}));
+  await assertSucceeds(updateDoc(chorePath(vlad), swapOf('vlad', 'nazar')));
+  await assertSucceeds(updateDoc(chorePath(nazar), {'swap.status': 'agreed'}));
+});
+
+test('what was agreed stays until the chore is done', async () => {
+  const [vlad, nazar] = [db('vlad'), db('nazar')];
+  await updateDoc(chorePath(vlad), swapOf('vlad', 'nazar'));
+  await updateDoc(chorePath(nazar), {'swap.status': 'agreed'});
+  await assertFails(updateDoc(chorePath(vlad), {swap: null}));
+  await assertFails(updateDoc(chorePath(nazar), {'swap.status': 'refused'}));
+  await assertFails(updateDoc(chorePath(nazar), swapOf('nazar', 'vlad')));
+  await assertFails(updateDoc(chorePath(vlad), spinOf('vlad')));
+  await assertFails(updateDoc(chorePath(vlad), {dueAt: later}));
+  await assertSucceeds(updateDoc(chorePath(vlad), {title: 'Посуд'}));
+  await assertSucceeds(updateDoc(chorePath(vlad), {title: 'Помити посуд'}));
+  await assertSucceeds(complete('nazar'));
+  await assertSucceeds(updateDoc(chorePath(vlad), swapOf('vlad', 'nazar', {dueAt: later})));
+});
+
+test('refuses a wrong question about a swap', async () => {
+  const d = db('vlad');
+  for (const changes of [
+    {from: 'nazar'},
+    {to: 'vlad'},
+    {to: 'oleh'},
+    {dueAt: later},
+    {status: 'agreed'},
+    {status: 'refused'},
+    {inReturn: {choreId: 'c1', dueAt: due}},
+    {inReturn: {choreId: 'c2'}},
+    {inReturn: 'beer'},
+    {extra: 1},
+  ]) {
+    await assertFails(updateDoc(chorePath(d), swapOf('vlad', 'nazar', changes)));
+  }
+  await assertFails(updateDoc(chorePath(d), {...swapOf('vlad', 'nazar'), points: 1}));
+  await assertFails(updateDoc(chorePath(db('oleh')), swapOf('oleh', 'nazar')));
+  const past = Timestamp.fromMillis(Date.now() - 1000);
+  await env.withSecurityRulesDisabled((context) => updateDoc(chorePath(context.firestore()), {dueAt: past}));
+  await assertFails(updateDoc(chorePath(d), swapOf('vlad', 'nazar', {dueAt: past})));
+});
+
+test('after the deadline nobody says yes', async () => {
+  const past = Timestamp.fromMillis(Date.now() - 1000);
+  await env.withSecurityRulesDisabled((context) =>
+    updateDoc(chorePath(context.firestore()), {dueAt: past, ...swapOf('vlad', 'nazar', {dueAt: past})}));
+  await assertFails(updateDoc(chorePath(db('nazar')), {'swap.status': 'agreed'}));
+});
+
+test('two chores change hands in one write', async () => {
+  await askForReturn();
+  await assertFails(swapBoth({withOther: false}));
+  await assertFails(swapBoth({c1: {'swap.status': 'refused'}}));
+  await assertFails(swapBoth({c2: {to: 'nazar'}}));
+  await assertFails(swapBoth({c2: {from: 'vlad', to: 'nazar'}}));
+  await assertFails(swapBoth({c2: {dueAt: due}}));
+  await assertFails(swapBoth({c2: {status: 'asked'}}));
+  await assertFails(swapBoth({c2: {inReturn: null}}));
+  await assertFails(updateDoc(chorePath(db('vlad'), 'c2'), swapOf('nazar', 'vlad', {
+    dueAt: later, inReturn: {choreId: 'c1', dueAt: due}, status: 'agreed',
+  })));
+  await assertSucceeds(swapBoth());
+});
+
+test('a swap needs the other chore as it was', async () => {
+  await askForReturn();
+  await env.withSecurityRulesDisabled((context) =>
+    updateDoc(chorePath(context.firestore(), 'c2'), {dueAt: Timestamp.fromMillis(later.toMillis() + DAY)}));
+  await assertFails(swapBoth());
+  await assertSucceeds(updateDoc(chorePath(db('nazar')), {'swap.status': 'refused'}));
+});
+
 test('a neighbour objects within three hours, once', async () => {
   await complete('nazar');
   await assertFails(inEntry('nazar', objection('nazar')));

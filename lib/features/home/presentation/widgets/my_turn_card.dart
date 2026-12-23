@@ -9,6 +9,7 @@ import '../../../../core/ui/theme/app_colors.dart';
 import '../../../../core/ui/theme/app_dimens.dart';
 import '../../../../core/ui/theme/app_text_styles.dart';
 import '../../../../core/ui/widgets/app_button.dart';
+import '../../../../core/ui/widgets/button_pair.dart';
 import '../../../../core/ui/widgets/comic_card.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../chores/domain/chore_board.dart';
@@ -23,11 +24,15 @@ class MyTurnCard extends StatelessWidget {
     super.key,
     required this.board,
     required this.roomId,
+    required this.onSwap,
   });
 
   final Turn turn;
   final ChoreBoard board;
   final String roomId;
+
+  /// Asks somebody else to do it.
+  final VoidCallback onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +41,20 @@ class MyTurnCard extends StatelessWidget {
       (cubit) => cubit.state.isRunning(turn.chore),
     );
     final details = AppTextStyles.label.copyWith(color: c.textOnAccent);
+    final done = AppButton(
+      label: LocaleKeys.chores_complete.tr(),
+      busy: running,
+      onTap: () {
+        unawaited(HapticFeedback.mediumImpact());
+        unawaited(
+          context.read<ChoreActionCubit>().complete(
+            roomId: roomId,
+            chore: turn.chore,
+            userId: board.myId,
+          ),
+        );
+      },
+    );
     return ComicCard(
       color: c.accentOrange,
       radius: 26,
@@ -69,23 +88,27 @@ class MyTurnCard extends StatelessWidget {
               Text(' · ${ChoreText.due(turn, board.now)}', style: details),
             ],
           ),
+          if (ChoreText.swap(turn, board) case final note?)
+            Text(
+              ChoreText.capital(note),
+              style: details.weight(FontWeight.w700),
+            ),
           if (ChoreText.unpaid(turn.chore, board.now) case final note?)
             Text(note, style: details.weight(FontWeight.w700)),
           const SizedBox(height: 2),
-          AppButton(
-            label: LocaleKeys.chores_complete.tr(),
-            busy: running,
-            onTap: () {
-              unawaited(HapticFeedback.mediumImpact());
-              unawaited(
-                context.read<ChoreActionCubit>().complete(
-                  roomId: roomId,
-                  chore: turn.chore,
-                  userId: board.myId,
-                ),
-              );
-            },
-          ),
+          if (board.canSwap(turn))
+            ButtonPair(
+              done,
+              AppButton(
+                label: LocaleKeys.swap_short.tr(),
+                kind: AppButtonKind.outlined,
+                hug: true,
+                onTap: running ? null : onSwap,
+              ),
+              equal: false,
+            )
+          else
+            done,
         ],
       ),
     );

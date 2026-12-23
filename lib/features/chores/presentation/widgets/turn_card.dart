@@ -28,6 +28,7 @@ class TurnCard extends StatelessWidget {
     required this.board,
     required this.roomId,
     required this.onWheel,
+    required this.onSwap,
     required this.onEdit,
   });
 
@@ -37,6 +38,7 @@ class TurnCard extends StatelessWidget {
 
   /// Opens the wheel for a chore that waits for it.
   final void Function(Chore chore) onWheel;
+  final void Function(Turn turn) onSwap;
   final void Function(Chore chore) onEdit;
 
   bool get _mine => turn.member?.id == board.myId;
@@ -56,12 +58,15 @@ class TurnCard extends StatelessWidget {
       turn: turn,
       mine: _mine,
       now: board.now,
+      canSwap: board.canSwap(turn),
     );
     switch (answer) {
       case DoChoreAnswer.done:
         _complete(cubit);
       case DoChoreAnswer.spin:
         onWheel(turn.chore);
+      case DoChoreAnswer.swap:
+        onSwap(turn);
       case DoChoreAnswer.edit:
         onEdit(turn.chore);
       case null:
@@ -76,6 +81,7 @@ class TurnCard extends StatelessWidget {
       (cubit) => cubit.state.isRunning(turn.chore),
     );
     final due = ChoreText.due(turn, board.now);
+    final swap = ChoreText.swap(turn, board);
     return Dismissible(
       key: ValueKey(turn.chore.id),
       direction: running ? DismissDirection.none : DismissDirection.startToEnd,
@@ -100,7 +106,8 @@ class TurnCard extends StatelessWidget {
       ),
       child: ChoreCard(
         title: turn.chore.title,
-        details: _mine && !late && !turn.spun && !turn.chore.isUnpaid
+        details:
+            _mine && !late && !turn.spun && !turn.chore.isUnpaid && swap == null
             ? due
             : [
                 ChoreText.who(turn, board.myId),
@@ -110,6 +117,7 @@ class TurnCard extends StatelessWidget {
                       when out.isNotEmpty)
                     LocaleKeys.fair_without.tr(args: [ChoreText.names(out)]),
                 ],
+                ?swap,
                 due,
                 if (turn.chore.isUnpaid)
                   (turn.chore.offer == null

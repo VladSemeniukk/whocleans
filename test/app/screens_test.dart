@@ -10,6 +10,7 @@ import 'package:whocleans/app/router/main_tab_bar.dart';
 import 'package:whocleans/app/router/routes.dart';
 import 'package:whocleans/core/result/failure.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
+import 'package:whocleans/features/chores/domain/chore_board.dart';
 import 'package:whocleans/features/chores/domain/entities/chore.dart';
 import 'package:whocleans/features/chores/domain/entities/done_chore.dart';
 import 'package:whocleans/features/chores/domain/entities/schedule.dart';
@@ -61,11 +62,13 @@ Chore _chore(
   int points = 3,
   (String, int)? offer,
   String? spunFor,
+  Swap? swap,
 }) => Chore(
   id: id,
   title: title,
   icon: ChoreIcon.guess(title),
   points: points,
+  swap: swap,
   offer: switch (offer) {
     (final by, final points) => PointsOffer(points: points, by: by),
     null => null,
@@ -155,7 +158,10 @@ void main() {
       await tester.pumpAndSettle();
       if (_pictures) await _picture(tester, '$phone/$screen');
       expect(
-        coveredTexts(tester, over: [find.byType(MainTabBar)]),
+        coveredTexts(
+          tester,
+          over: [find.byType(MainTabBar), find.byType(SnackBar)],
+        ),
         isEmpty,
         reason: 'Text over text: $screen on $phone',
       );
@@ -341,6 +347,135 @@ void main() {
           extra: (points: 0, countsAt: null, unpaid: true),
         );
         await check(tester, '68_done_without_points', whole: true);
+      });
+
+      testWidgets('swaps', (tester) async {
+        final trash = _chore('t', 'Винести сміття');
+        final dishes = _chore(
+          'd',
+          'Помити посуд',
+          day: 24,
+          points: 5,
+          queue: ['nazar', 'vlad', 'oleh'],
+        );
+        final floor = _chore(
+          'f',
+          'Помити підлогу',
+          queue: ['oleh', 'vlad', 'nazar'],
+        );
+        final backend = FakeBackend(
+          user: _signedIn,
+          profile: vlad,
+          room: roomOf([vlad, nazar, oleh]),
+          chores: [trash, dishes, floor],
+        );
+        final router = await start(tester, backend);
+        await check(tester, '70_home_swap');
+
+        /// Scrolls down to the button on the card first.
+        Future<void> openSwap() async {
+          final button = find.text(text('Обмін', 'Swap'));
+          await tester.scrollUntilVisible(
+            button,
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          await tap(tester, button);
+        }
+
+        await openSwap();
+        await check(tester, '71_swap_sheet', whole: true);
+        final ask = find.text(text('Попросити · Назар', 'Ask · Назар'));
+        await tester.ensureVisible(ask);
+        await tap(tester, ask);
+        final asked = backend.chores.first.swap!;
+        expect(asked.to, 'nazar');
+        expect(asked.inReturn!.choreId, 'd');
+        await check(tester, '72_home_asked');
+        await openSwap();
+        await check(tester, '73_swap_wait', whole: true);
+        await tap(tester, find.text(text('Зачекаю', 'I’ll wait')));
+
+        await backend.choreRepository.answerSwap(
+          roomId: 'r1',
+          ask: SwapAsk(chore: backend.chores.first, inReturn: dishes),
+          agree: true,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          find.text(
+            text(
+              'Обмін прийнято · Назар: «Винести сміття»',
+              'It’s a deal · Назар: “Винести сміття”',
+            ),
+          ),
+          findsOneWidget,
+        );
+        await check(tester, '74_home_agreed');
+        router.go(Routes.chores);
+        await tester.pumpAndSettle();
+        await tap(tester, find.text(text('Тиждень', 'Week')));
+        await check(tester, '75_week_swapped');
+      });
+
+      testWidgets('swaps of the neighbours', (tester) async {
+        final trash = _chore('t', 'Винести сміття');
+        Swap swap(String from, {SwapReturn? inReturn}) => Swap(
+          dueAt: trash.dueAt!,
+          from: from,
+          to: 'vlad',
+          inReturn: inReturn,
+        );
+        final wanted = _chore(
+          't',
+          'Винести сміття',
+          queue: ['nazar', 'vlad', 'oleh'],
+          swap: swap(
+            'nazar',
+            inReturn: SwapReturn(
+              choreId: 'w',
+              dueAt: DateTime(2026, 12, 25, 21).toUtc(),
+            ),
+          ),
+        );
+        final favour = _chore(
+          'g',
+          'Полити квіти',
+          queue: ['oleh', 'vlad', 'nazar'],
+          swap: swap('oleh'),
+        );
+        final mine = _chore('w', 'Помити вікна на кухні', day: 25, points: 5);
+        final router = await start(
+          tester,
+          FakeBackend(
+            user: _signedIn,
+            profile: vlad,
+            room: roomOf([vlad, nazar, oleh]),
+            chores: [wanted, favour, mine],
+          ),
+        );
+        await check(tester, '76_home_swap_asks');
+        await open(
+          tester,
+          router,
+          Routes.swap,
+          extra: SwapAsk(chore: wanted, inReturn: mine),
+        );
+        await check(tester, '77_swap_page');
+        router.pop();
+        await open(
+          tester,
+          router,
+          Routes.swap,
+          extra: SwapAsk(chore: favour, inReturn: null),
+        );
+        await check(tester, '78_favour_page');
+        await tap(tester, find.text(text('Виручу', 'I’ll help')));
+        await check(tester, '79_home_helping');
       });
 
       testWidgets('quiet days', (tester) async {
