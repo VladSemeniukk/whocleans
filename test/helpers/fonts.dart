@@ -22,4 +22,8 @@ Future<void> loadAppFonts() async {
     }
     await loader.load();
   }
+  // Its icons, for the pictures of the screens.
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
 }
