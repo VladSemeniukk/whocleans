@@ -11,6 +11,7 @@ import '../../../core/ui/theme/app_colors.dart';
 import '../../../core/ui/theme/app_dimens.dart';
 import '../../../core/ui/theme/app_text_styles.dart';
 import '../../../core/ui/theme/bottom_gap.dart';
+import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/pig_scene.dart';
 import '../../../core/ui/widgets/pressable.dart';
 import '../../../core/ui/widgets/rays.dart';
@@ -32,9 +33,17 @@ import 'widgets/winner_view.dart';
 /// Figma `v2-03 Колесо`, then `v2-04 Переможець`. Shows the spin of a
 /// neighbour too, if it is about the same chore.
 class WheelPage extends StatefulWidget {
-  const WheelPage({super.key, required this.myId, required this.onClose});
+  const WheelPage({
+    super.key,
+    required this.myId,
+    required this.onAdd,
+    required this.onClose,
+  });
 
   final String myId;
+
+  /// Opens the form of a new chore.
+  final VoidCallback onAdd;
   final VoidCallback onClose;
 
   @override
@@ -134,13 +143,17 @@ class _WheelPageState extends State<WheelPage> {
     }
     // Neighbours who were left out may be all who stayed in the room.
     final among = players.length > 1 ? players : board.members;
+    final alone = board.members.length == 1;
 
     return CustomPaint(
-      painter: RaysPainter(
-        background: context.colors.bgHighlight,
-        ray: context.colors.bgSurface.withValues(alpha: 0.75),
-        center: 0.51,
-      ),
+      // Calm when there is nothing to spin, like the other empty screens.
+      painter: !alone && chore == null
+          ? null
+          : RaysPainter(
+              background: context.colors.bgHighlight,
+              ray: context.colors.bgSurface.withValues(alpha: 0.75),
+              center: 0.51,
+            ),
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -157,10 +170,10 @@ class _WheelPageState extends State<WheelPage> {
                 alignment: AlignmentDirectional.centerStart,
                 child: RoundBackButton(onTap: widget.onClose),
               ),
-              if (board.members.length == 1)
-                _scroll(_alone(room))
+              if (alone)
+                _alone(room)
               else if (chore == null)
-                _scroll(_empty(context))
+                Expanded(child: _Empty(onAdd: widget.onAdd))
               else
                 Expanded(
                   child: _game(context, room, board, chore, among, state),
@@ -307,37 +320,73 @@ class _WheelPageState extends State<WheelPage> {
     );
   }
 
-  static Widget _scroll(List<Widget> children) => Expanded(
+  Widget _alone(Room room) => Expanded(
     child: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+        children: [
+          const SizedBox(height: AppSpacing.s32),
+          const WheelLockedCard(),
+          const SizedBox(height: AppSpacing.s16),
+          InviteCard(room),
+        ],
       ),
     ),
   );
+}
 
-  List<Widget> _alone(Room room) => [
-    const SizedBox(height: AppSpacing.s32),
-    const WheelLockedCard(),
-    const SizedBox(height: AppSpacing.s16),
-    InviteCard(room),
-  ];
+/// No chore has a deadline the wheel could decide about. Not in Figma: built
+/// like `v2-27 Справи · порожньо`.
+class _Empty extends StatelessWidget {
+  const _Empty({required this.onAdd});
 
-  List<Widget> _empty(BuildContext context) => [
-    const SizedBox(height: AppSpacing.s32),
-    Center(
-      child: PigScene(
-        pig: Assets.images.pigs.asleep,
-        text: LocaleKeys.wheel_empty.tr(),
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s12,
+            children: [
+              PigScene(
+                pig: Assets.images.pigs.asleep,
+                text: LocaleKeys.wheel_emptyBubble.tr(),
+                blob: c.accentHighlight.withValues(alpha: 0.4),
+              ),
+              Text(
+                LocaleKeys.wheel_empty.tr(),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.title.copyWith(fontSize: 30),
+              ),
+              Text(
+                LocaleKeys.wheel_emptyDetails.tr(),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 15,
+                  color: c.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              Center(
+                child: AppButton(
+                  label: LocaleKeys.chores_addFirst.tr(),
+                  kind: AppButtonKind.accent,
+                  hug: true,
+                  onTap: onAdd,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    ),
-    const SizedBox(height: AppSpacing.s16),
-    Text(
-      LocaleKeys.wheel_emptyDetails.tr(),
-      textAlign: TextAlign.center,
-      style: AppTextStyles.body.copyWith(color: context.colors.textSecondary),
-    ),
-  ];
+    );
+  }
 }
 
 /// How many take part. Opens the choice of the chore and of them.

@@ -197,7 +197,11 @@ GoRouter createRouter(SessionCubit session) {
         builder: (context, state) => _InRoom(
           builder: (me) => BlocProvider(
             create: (_) => sl<WheelCubit>(param1: state.extra as String?),
-            child: WheelPage(myId: me.id, onClose: () => context.pop()),
+            child: WheelPage(
+              myId: me.id,
+              onAdd: () => unawaited(context.push(Routes.newChore)),
+              onClose: () => context.pop(),
+            ),
           ),
         ),
       ),

@@ -110,7 +110,8 @@
     "who": "Who is in?",
     "atLeastTwo": "The wheel needs at least two",
     "empty": "Nothing to spin for",
-    "emptyDetails": "The wheel picks who does a chore that is waiting. There are none now.",
+    "emptyBubble": "Zzz… Wake me up when it is time to spin",
+    "emptyDetails": "Add a chore with a deadline, and the wheel picks who does it.",
     "locked": "The wheel opens when there are two of you",
     "lockedDetails": "Meanwhile you can add the chores of the room"
   },
