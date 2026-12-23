@@ -8,8 +8,8 @@ import '../../../../core/ui/widgets/app_button.dart';
 import '../../../../core/ui/widgets/pig_scene.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../../../gen/locale_keys.gen.dart';
-import '../../../profile/presentation/widgets/pig_avatar.dart';
 import '../../domain/chore_board.dart';
+import '../../domain/entities/chore.dart';
 import '../widgets/chore_card.dart';
 import '../widgets/chore_text.dart';
 import '../widgets/points.dart';
@@ -22,16 +22,26 @@ class TodayTab extends StatelessWidget {
     required this.board,
     required this.roomId,
     required this.onAdd,
+    required this.onWheel,
+    required this.onEdit,
   });
 
   final ChoreBoard board;
   final String roomId;
   final VoidCallback onAdd;
+  final void Function(Chore chore) onWheel;
+  final void Function(Chore chore) onEdit;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget turn(Turn turn) => TurnCard(turn, board: board, roomId: roomId);
+    Widget turn(Turn turn) => TurnCard(
+      turn,
+      board: board,
+      roomId: roomId,
+      onWheel: onWheel,
+      onEdit: onEdit,
+    );
     Widget title(String key, int count, [Color? color]) =>
         ChoreSectionTitle(key.tr(args: ['$count']), color: color);
     return Column(
@@ -57,6 +67,14 @@ class TodayTab extends StatelessWidget {
               color: c.textSecondary,
             ),
           ),
+        ],
+        if (board.undecided.isNotEmpty) ...[
+          title(
+            LocaleKeys.chores_forWheel,
+            board.undecided.length,
+            c.textPrimary,
+          ),
+          ...board.undecided.map(turn),
         ],
         if (board.neighbours.isNotEmpty) ...[
           title(
@@ -106,9 +124,9 @@ class TodayTab extends StatelessWidget {
           ChoreCard(
             title: turn.chore.title,
             details:
-                '${turn.member.id == board.myId ? LocaleKeys.chores_you.tr() : turn.member.name}'
+                '${ChoreText.who(turn, board.myId)}'
                 ' · ${ChoreText.due(turn, board.now)}',
-            leading: PigAvatar(turn.member.pig, size: 40),
+            leading: TurnAvatar(turn),
             trailing: PointsBadge(turn.chore.points),
           ),
       ],

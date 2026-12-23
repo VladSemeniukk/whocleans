@@ -7,6 +7,7 @@ import 'package:whocleans/app/di.dart';
 import 'package:whocleans/app/router/app_router.dart';
 import 'package:whocleans/app/router/main_tab_bar.dart';
 import 'package:whocleans/core/ui/widgets/confirm_sheet.dart';
+import 'package:whocleans/core/ui/widgets/round_back_button.dart';
 import 'package:whocleans/features/auth/domain/auth_repository.dart';
 import 'package:whocleans/features/auth/domain/entities/auth_user.dart';
 import 'package:whocleans/features/chores/domain/chore_repository.dart';
@@ -19,6 +20,7 @@ import 'package:whocleans/features/room/domain/entities/room.dart';
 import 'package:whocleans/features/room/domain/entities/room_code.dart';
 import 'package:whocleans/features/room/domain/room_repository.dart';
 import 'package:whocleans/features/session/presentation/session_cubit.dart';
+import 'package:whocleans/features/wheel/presentation/widgets/wheel_locked_card.dart';
 
 import '../helpers/fakes.dart';
 import '../helpers/fonts.dart';
@@ -26,6 +28,7 @@ import '../helpers/localized.dart';
 
 const _me = Profile(id: 'vlad', name: 'Влад', pig: Pig.plain, roomId: 'r1');
 const _nazar = Profile(id: 'nazar', name: 'Назар', pig: Pig.cleaner);
+const _oleh = Profile(id: 'oleh', name: 'Олег', pig: Pig.sleepy);
 
 Room _room(List<Profile> members) => Room(
   id: 'r1',
@@ -120,9 +123,9 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel(wheel));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, wheel), findsOneWidget);
+      expect(find.byType(WheelLockedCard), findsOneWidget);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byType(RoundBackButton));
       await tester.pumpAndSettle();
       expect(find.byType(MainTabBar), findsOneWidget);
     });
@@ -205,6 +208,47 @@ void main() {
       ),
     );
     expect(find.text('Хрю! Що робимо?'), findsOneWidget);
+  });
+
+  testWidgets('the wheel: leaves one out, spins, and the chore is theirs', (
+    tester,
+  ) async {
+    final backend = FakeBackend(
+      user: const AuthUser(id: 'vlad'),
+      profile: _me,
+      room: _room([_me, _nazar, _oleh]),
+      chores: [
+        Chore(
+          id: 'a',
+          title: 'Помити посуд',
+          icon: ChoreIcon.dishes,
+          points: 3,
+          schedule: EveryDays(1, 23 * 60 + 59),
+          createdBy: 'nazar',
+          byWheel: true,
+          dueAt: DateTime.now().copyWith(hour: 23, minute: 59).toUtc(),
+        ),
+      ],
+    );
+    await _start(tester, backend);
+    await _tap(tester, find.text('Помити посуд'));
+    await _tap(tester, find.text('Крутити колесо'));
+    await tester.tap(find.text('У грі 3 з 3 · змінити'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Влад').last);
+    await _tap(tester, find.text('Готово'));
+    expect(find.text('У грі 2 з 3 · змінити'), findsOneWidget);
+    await tester.tap(find.text('або просто натисни «Крутити»'));
+    await tester.pumpAndSettle();
+    // It stands for a moment before the winner comes.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    final spin = backend.chores.single.spin!;
+    expect(spin.among, ['nazar', 'oleh']);
+    expect(find.text('КОЛЕСО ВИРІШИЛО!'), findsOneWidget);
+    await _tap(tester, find.text('Зрозуміло'));
+    await _scrollTo(tester, find.textContaining('обрало колесо'));
   });
 
   testWidgets('chores: does one, adds, calls, changes and deletes', (

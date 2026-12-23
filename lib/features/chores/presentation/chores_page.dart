@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,8 @@ import '../../../core/ui/theme/app_text_styles.dart';
 import '../../../core/ui/widgets/pressable.dart';
 import '../../../core/ui/widgets/segments.dart';
 import '../../../gen/locale_keys.gen.dart';
+import '../domain/entities/chore.dart';
+import 'edit/edit_chore_sheet.dart';
 import 'save_chore_cubit.dart';
 import 'tabs/all_tab.dart';
 import 'tabs/today_tab.dart';
@@ -23,12 +27,14 @@ class ChoresPage extends StatefulWidget {
     required this.myId,
     required this.onAdd,
     required this.onCompleted,
+    required this.onWheel,
     required this.newSaveCubit,
   });
 
   final String myId;
   final VoidCallback onAdd;
   final void Function(int points) onCompleted;
+  final void Function(Chore chore) onWheel;
 
   /// One for each time the sheet of a chore opens.
   final SaveChoreCubit Function() newSaveCubit;
@@ -89,6 +95,16 @@ class _ChoresPageState extends State<ChoresPage> {
                     board: board,
                     roomId: room.id,
                     onAdd: widget.onAdd,
+                    onWheel: widget.onWheel,
+                    onEdit: (chore) => unawaited(
+                      showEditChoreSheet(
+                        context,
+                        chore: chore,
+                        board: board,
+                        roomId: room.id,
+                        newCubit: widget.newSaveCubit,
+                      ),
+                    ),
                   ),
                   _Tab.week => WeekTab(board: board),
                   _Tab.all => AllTab(

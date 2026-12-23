@@ -81,8 +81,10 @@ flutter:
     - assets/icons/bubbles/
     - assets/icons/chores/
     - assets/icons/tabs/
+    - assets/icons/wheel/
     - assets/images/
     - assets/images/pigs/
+    - assets/sounds/
 
   # SIL Open Font License: OFL.txt next to each font.
   fonts:

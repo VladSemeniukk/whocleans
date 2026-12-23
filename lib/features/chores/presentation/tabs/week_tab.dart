@@ -17,7 +17,7 @@ class WeekTab extends StatelessWidget {
 
   final ChoreBoard board;
 
-  bool _isMine(Turn turn) => turn.member.id == board.myId;
+  bool _isMine(Turn turn) => turn.member?.id == board.myId;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +70,7 @@ class WeekTab extends StatelessWidget {
             ChoreCard(
               title: turn.chore.title,
               details:
-                  '${_isMine(turn) ? LocaleKeys.chores_you.tr() : turn.member.name}'
+                  '${ChoreText.who(turn, board.myId)}'
                   ' · ${ChoreText.due(turn, board.now)}',
               look: _isMine(turn) ? ChoreCardLook.mine : ChoreCardLook.plain,
               leading: ChoreIconTile(turn.chore.icon, size: 32),

@@ -75,6 +75,7 @@ void main() {
         points: 3,
         schedule: schedule ?? chore.schedule,
         assigneeId: null,
+        byWheel: false,
         pausedUntil: pausedUntil,
         now: at(21, 10),
       );

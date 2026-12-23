@@ -10,24 +10,29 @@ import '../../../../core/ui/widgets/pressable.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../room/domain/entities/room.dart';
 
-/// Turns, or always one neighbour. The wheel joins them in the next stage.
+/// Who does a chore: always [assigneeId], the wheel each time, or turns when
+/// it is neither.
+typedef Performer = ({String? assigneeId, bool byWheel});
+
+/// Turns, the wheel, or always one neighbour.
 class PerformerPicker extends StatelessWidget {
   const PerformerPicker({
     super.key,
     required this.members,
-    required this.assigneeId,
+    required this.performer,
     required this.onChanged,
   });
 
   final List<Member> members;
 
-  /// `null` for turns.
-  final String? assigneeId;
-  final ValueChanged<String?> onChanged;
+  final Performer performer;
+  final ValueChanged<Performer> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final (:assigneeId, :byWheel) = performer;
     final fixed = members.any((member) => member.id == assigneeId);
+    void pick(String? id) => onChanged((assigneeId: id, byWheel: false));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.s12,
@@ -40,15 +45,22 @@ class PerformerPicker extends StatelessWidget {
               _Option(
                 title: LocaleKeys.choreForm_queue.tr(),
                 details: LocaleKeys.choreForm_queueDetails.tr(),
-                selected: !fixed,
-                onTap: () => onChanged(null),
+                selected: !fixed && !byWheel,
+                onTap: () => pick(null),
+              ),
+              Divider(height: 1, color: context.colors.borderDefault),
+              _Option(
+                title: LocaleKeys.choreForm_wheel.tr(),
+                details: LocaleKeys.choreForm_wheelDetails.tr(),
+                selected: byWheel,
+                onTap: () => onChanged((assigneeId: null, byWheel: true)),
               ),
               Divider(height: 1, color: context.colors.borderDefault),
               _Option(
                 title: LocaleKeys.choreForm_person.tr(),
                 details: LocaleKeys.choreForm_personDetails.tr(),
                 selected: fixed,
-                onTap: () => onChanged(fixed ? assigneeId : members.first.id),
+                onTap: () => pick(fixed ? assigneeId : members.first.id),
               ),
             ],
           ),
@@ -62,7 +74,7 @@ class PerformerPicker extends StatelessWidget {
                 ChoicePill(
                   label: member.name,
                   selected: member.id == assigneeId,
-                  onTap: () => onChanged(member.id),
+                  onTap: () => pick(member.id),
                 ),
             ],
           ),

@@ -50,7 +50,7 @@ class AllTab extends StatelessWidget {
       leading: ChoreIconTile(chore.icon),
       trailing: chore.schedule is AsNeeded
           ? _call(context, chore)
-          : _Next(board.turnOf(chore).name),
+          : _Next(board.turnOf(chore)?.name ?? LocaleKeys.wheel_title.tr()),
       onTap: () => unawaited(
         showEditChoreSheet(
           context,
@@ -132,7 +132,9 @@ class AllTab extends StatelessWidget {
         ),
         constraints: const BoxConstraints(maxWidth: 130),
         child: Text(
-          LocaleKeys.chores_waiting.tr(args: [board.turnOf(chore).name]),
+          board.turnOf(chore) == null
+              ? LocaleKeys.wheel_decides.tr()
+              : LocaleKeys.chores_waiting.tr(args: [board.turnOf(chore)!.name]),
           style: AppTextStyles.label.copyWith(
             fontSize: 12,
             color: c.textSecondary,

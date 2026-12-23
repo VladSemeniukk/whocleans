@@ -10,16 +10,22 @@ import '../theme/app_colors.dart';
 ///
 /// Decorative: the text next to it speaks for it.
 class ThemedSvg extends StatelessWidget {
-  const ThemedSvg(this.image, {super.key, required this.size});
+  const ThemedSvg(this.image, {super.key, required this.size, this.height});
 
   final SvgGenImage image;
+
+  /// The width, and the height too unless [height] is given.
   final double size;
+
+  /// For a picture that is not square: it must have the proportions of the
+  /// file, or it comes out too big.
+  final double? height;
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
     image.path,
     width: size,
-    height: size,
+    height: height ?? size,
     colorMapper: _TokenColors(context.colors),
     excludeFromSemantics: true,
   );
@@ -41,6 +47,7 @@ class _TokenColors extends ColorMapper {
     0xFF1D1A2B => tokens.outline,
     0xFFFF7A45 => tokens.accentOrange,
     0xFFFFD23F => tokens.accentHighlight,
+    0xFFFF4F7B => tokens.statusOverdue,
     0xFF8E8AA3 => tokens.textTertiary,
     _ => color,
   };

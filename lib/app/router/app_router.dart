@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/sign_in_cubit.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
+import '../../features/chores/domain/entities/chore.dart';
 import '../../features/chores/presentation/chore_action_cubit.dart';
 import '../../features/chores/presentation/chores_cubit.dart';
 import '../../features/chores/presentation/chores_page.dart';
@@ -30,8 +31,10 @@ import '../../features/room/presentation/room_cubit.dart';
 import '../../features/session/presentation/session_cubit.dart';
 import '../../features/session/presentation/session_state.dart';
 import '../../features/session/presentation/start_page.dart';
+import '../../features/wheel/presentation/wheel_cubit.dart';
 import '../../features/wheel/presentation/wheel_page.dart';
 import '../di.dart';
+import 'burst_page.dart';
 import 'main_shell.dart';
 import 'routes.dart';
 import 'session_redirect.dart';
@@ -41,6 +44,9 @@ GoRouter createRouter(SessionCubit session) {
   void signOut() => unawaited(session.signOut());
   void showDone(BuildContext context, int points) =>
       unawaited(context.push(Routes.choreDone, extra: points));
+
+  void showWheel(BuildContext context, Chore chore) =>
+      unawaited(context.push(Routes.wheel, extra: chore.id));
 
   return GoRouter(
     initialLocation: Routes.start,
@@ -111,8 +117,10 @@ GoRouter createRouter(SessionCubit session) {
       ),
       // Branches in the order of MainTab.
       StatefulShellRoute.indexedStack(
-        builder: (_, _, navigationShell) =>
-            MainShell(navigationShell: navigationShell),
+        builder: (_, _, navigationShell) => _InRoom(
+          builder: (me) =>
+              MainShell(myId: me.id, navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -124,6 +132,8 @@ GoRouter createRouter(SessionCubit session) {
                     onRoom: () => unawaited(context.push(Routes.room)),
                     onChores: () => context.go(Routes.chores),
                     onCompleted: (points) => showDone(context, points),
+                    onWheel: (chore) => showWheel(context, chore),
+                    newSaveCubit: () => sl<SaveChoreCubit>(),
                   ),
                 ),
               ),
@@ -151,6 +161,7 @@ GoRouter createRouter(SessionCubit session) {
                     myId: me.id,
                     onAdd: () => unawaited(context.push(Routes.newChore)),
                     onCompleted: (points) => showDone(context, points),
+                    onWheel: (chore) => showWheel(context, chore),
                     newSaveCubit: () => sl<SaveChoreCubit>(),
                   ),
                 ),
@@ -179,12 +190,28 @@ GoRouter createRouter(SessionCubit session) {
       ),
       GoRoute(
         path: Routes.choreDone,
-        builder: (context, state) => ChoreDonePage(
-          points: state.extra! as int,
-          onHome: () => context.go(Routes.home),
+        pageBuilder: (context, state) => BurstPage<void>(
+          key: state.pageKey,
+          name: state.name,
+          child: ChoreDonePage(
+            points: state.extra! as int,
+            onHome: () => context.go(Routes.home),
+          ),
         ),
       ),
-      GoRoute(path: Routes.wheel, builder: (_, _) => const WheelPage()),
+      GoRoute(
+        path: Routes.wheel,
+        builder: (context, state) => _InRoom(
+          builder: (me) => BlocProvider(
+            create: (_) => sl<WheelCubit>(param1: state.extra as String?),
+            child: WheelPage(
+              myId: me.id,
+              onAdd: () => unawaited(context.push(Routes.newChore)),
+              onClose: () => context.pop(),
+            ),
+          ),
+        ),
+      ),
     ],
   );
 }

@@ -185,6 +185,7 @@ Chore _choreOf(ChoreDraft draft, int offset, String myId) => Chore(
   dueAt: draft.firstDue(DateTime.now()),
   offset: offset,
   assigneeId: draft.assigneeId,
+  byWheel: draft.byWheel,
 );
 
 class _FakeChores implements ChoreRepository {
@@ -288,11 +289,31 @@ class _FakeChores implements ChoreRepository {
     return const Ok(null);
   }
 
+  @override
+  Future<Result<Spin>> spin({
+    required String roomId,
+    required String id,
+    required Spin spin,
+  }) async {
+    _replace(
+      id,
+      (chore) => _with(
+        chore,
+        dueAt: chore.dueAt,
+        queue: chore.queue,
+        lastDone: chore.lastDone,
+        spin: spin,
+      ),
+    );
+    return Ok(spin);
+  }
+
   Chore _with(
     Chore chore, {
     required DateTime? dueAt,
     required List<String> queue,
     required LastDone? lastDone,
+    Spin? spin,
   }) => Chore(
     id: chore.id,
     title: chore.title,
@@ -304,6 +325,8 @@ class _FakeChores implements ChoreRepository {
     queue: queue,
     offset: chore.offset,
     assigneeId: chore.assigneeId,
+    byWheel: chore.byWheel,
+    spin: spin ?? chore.spin,
     pausedUntil: chore.pausedUntil,
     lastDone: lastDone,
   );

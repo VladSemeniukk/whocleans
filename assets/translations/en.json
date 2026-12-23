@@ -4,7 +4,8 @@
     "home": "Home",
     "rating": "Rating",
     "chores": "Chores",
-    "wheel": "The wheel"
+    "wheel": "The wheel",
+    "wheelWaits": "A chore waits for a spin"
   },
   "home": {
     "alone": "Cleaning alone is sad. Call your roommates!",
@@ -26,7 +27,8 @@
     "onDuty": "Who is on duty",
     "roomChores": "Room chores · {} today",
     "allChores": "All chores →",
-    "cleanliness": "Done today: {} of {}"
+    "cleanliness": "Done today: {} of {}",
+    "wheelTurn": "THE WHEEL PICKED YOU"
   },
   "rating": {
     "title": "Rating",
@@ -81,14 +83,39 @@
     "notYet": "Not yet",
     "countedTitle": "Oink! So clean!",
     "toHome": "To the home screen",
-    "points": "Points: {}"
+    "points": "Points: {}",
+    "forWheel": "UP TO THE WHEEL · {}",
+    "calledWheel": "“{}”: now it is up to the wheel"
   },
   "errors": {
     "network": "No internet. Check the connection and try again.",
     "generic": "Something went wrong. Try again."
   },
   "wheel": {
-    "title": "The wheel"
+    "title": "The wheel",
+    "decides": "The wheel decides",
+    "byWheel": "picked by the wheel",
+    "open": "Spin the wheel",
+    "question": "Who gets “{}”?",
+    "players": "{} of {} in the game · change",
+    "bubble": "Oink, spin it!",
+    "swipe": "Hold\nand swipe",
+    "swipeDetails": "the harder, the longer it spins",
+    "lesson": "Pull down\nand let go!",
+    "tap": "or just tap “Spin”",
+    "spinning": "Oink-oink-oink…",
+    "result": "THE WHEEL HAS DECIDED!",
+    "luck": "Oink-oink, good luck!",
+    "accept": "Accept my fate",
+    "ok": "Got it",
+    "what": "What do we spin for?",
+    "who": "Who is in?",
+    "atLeastTwo": "The wheel needs at least two",
+    "empty": "Nothing to spin for",
+    "emptyBubble": "Zzz… Wake me up when it is time to spin",
+    "emptyDetails": "Add a chore with a deadline, and the wheel picks who does it.",
+    "locked": "The wheel opens when there are two of you",
+    "lockedDetails": "Meanwhile you can add the chores of the room"
   },
   "common": {
     "next": "Next",
@@ -258,9 +285,12 @@
     "weekdays": "Weekdays",
     "more": "More days",
     "fewer": "Fewer days",
-    "timeTitle": "What time?"
+    "timeTitle": "What time?",
+    "wheel": "The wheel decides",
+    "wheelDetails": "We spin it when the time comes"
   },
   "choreEdit": {
+    "open": "Edit the chore",
     "author": "By {} · +{}",
     "noAuthor": "+{}",
     "schedule": "Schedule",

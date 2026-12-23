@@ -55,6 +55,13 @@ abstract final class ChoreText {
     );
   }
 
+  /// «Ти», «Назар», or «Колесо вирішить».
+  static String who(Turn turn, String myId) => switch (turn.member) {
+    null => LocaleKeys.wheel_decides.tr(),
+    final member when member.id == myId => LocaleKeys.chores_you.tr(),
+    final member => member.name,
+  };
+
   /// «сьогодні», «учора», «12 днів тому».
   static String ago(DateTime at, DateTime now) {
     final day = at.toLocal();
