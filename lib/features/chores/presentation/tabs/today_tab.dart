@@ -23,18 +23,25 @@ class TodayTab extends StatelessWidget {
     required this.roomId,
     required this.onAdd,
     required this.onWheel,
+    required this.onEdit,
   });
 
   final ChoreBoard board;
   final String roomId;
   final VoidCallback onAdd;
   final void Function(Chore chore) onWheel;
+  final void Function(Chore chore) onEdit;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget turn(Turn turn) =>
-        TurnCard(turn, board: board, roomId: roomId, onWheel: onWheel);
+    Widget turn(Turn turn) => TurnCard(
+      turn,
+      board: board,
+      roomId: roomId,
+      onWheel: onWheel,
+      onEdit: onEdit,
+    );
     Widget title(String key, int count, [Color? color]) =>
         ChoreSectionTitle(key.tr(args: ['$count']), color: color);
     return Column(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../../../core/ui/widgets/pressable.dart';
 import '../../../core/ui/widgets/segments.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../domain/entities/chore.dart';
+import 'edit/edit_chore_sheet.dart';
 import 'save_chore_cubit.dart';
 import 'tabs/all_tab.dart';
 import 'tabs/today_tab.dart';
@@ -93,6 +96,15 @@ class _ChoresPageState extends State<ChoresPage> {
                     roomId: room.id,
                     onAdd: widget.onAdd,
                     onWheel: widget.onWheel,
+                    onEdit: (chore) => unawaited(
+                      showEditChoreSheet(
+                        context,
+                        chore: chore,
+                        board: board,
+                        roomId: room.id,
+                        newCubit: widget.newSaveCubit,
+                      ),
+                    ),
                   ),
                   _Tab.week => WeekTab(board: board),
                   _Tab.all => AllTab(

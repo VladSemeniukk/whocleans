@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,8 @@ import '../../../gen/assets.gen.dart';
 import '../../../gen/locale_keys.gen.dart';
 import '../../chores/domain/chore_board.dart';
 import '../../chores/domain/entities/chore.dart';
+import '../../chores/presentation/edit/edit_chore_sheet.dart';
+import '../../chores/presentation/save_chore_cubit.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
 import '../../chores/presentation/widgets/skeleton.dart';
 import '../../chores/presentation/widgets/turn_card.dart';
@@ -31,6 +35,7 @@ class HomePage extends StatelessWidget {
     required this.onChores,
     required this.onCompleted,
     required this.onWheel,
+    required this.newSaveCubit,
   });
 
   final String myId;
@@ -38,6 +43,9 @@ class HomePage extends StatelessWidget {
   final VoidCallback onChores;
   final void Function(int points) onCompleted;
   final void Function(Chore chore) onWheel;
+
+  /// One for each time the sheet of a chore opens.
+  final SaveChoreCubit Function() newSaveCubit;
 
   @override
   Widget build(BuildContext context) => ChoreActionListener(
@@ -80,7 +88,7 @@ class HomePage extends StatelessWidget {
                     top: Radius.circular(36),
                   ),
                 ),
-                child: _chores(room, board, week: true),
+                child: _chores(context, room, board, week: true),
               ),
             ),
           ),
@@ -135,7 +143,7 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: AppSpacing.s16),
             InviteCard(room),
             const SizedBox(height: AppSpacing.s20),
-            _chores(room, board),
+            _chores(context, room, board),
             const SizedBox(height: AppSpacing.s16),
             const WheelLockedCard(),
           ],
@@ -145,7 +153,12 @@ class HomePage extends StatelessWidget {
   }
 
   /// [week]: with who is on duty when. Alone there is nothing to compare.
-  Widget _chores(Room room, ChoreBoard board, {bool week = false}) {
+  Widget _chores(
+    BuildContext context,
+    Room room,
+    ChoreBoard board, {
+    bool week = false,
+  }) {
     final my = board.today
         .where((turn) => turn.member?.id == board.myId)
         .firstOrNull;
@@ -168,7 +181,21 @@ class HomePage extends StatelessWidget {
         _RoomChoresTitle(board.today.length, onAll: onChores),
         for (final turn in board.today)
           if (turn != my)
-            TurnCard(turn, board: board, roomId: room.id, onWheel: onWheel),
+            TurnCard(
+              turn,
+              board: board,
+              roomId: room.id,
+              onWheel: onWheel,
+              onEdit: (chore) => unawaited(
+                showEditChoreSheet(
+                  context,
+                  chore: chore,
+                  board: board,
+                  roomId: room.id,
+                  newCubit: newSaveCubit,
+                ),
+              ),
+            ),
       ],
     );
   }

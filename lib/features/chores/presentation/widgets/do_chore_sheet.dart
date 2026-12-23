@@ -11,7 +11,7 @@ import '../../../../gen/locale_keys.gen.dart';
 import '../../domain/chore_board.dart';
 import 'chore_text.dart';
 
-enum DoChoreAnswer { done, spin }
+enum DoChoreAnswer { done, spin, edit }
 
 /// Figma `v2-56`, «Зробити замість нього», without the fines and the oinks.
 /// A chore that waits for the wheel offers to spin it first.
@@ -82,6 +82,11 @@ Future<DoChoreAnswer?> showDoChoreSheet(
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(color: c.textSecondary),
             ),
+          AppButton(
+            label: LocaleKeys.choreEdit_open.tr(),
+            kind: AppButtonKind.text,
+            onTap: () => Navigator.of(context).pop(DoChoreAnswer.edit),
+          ),
         ],
       );
     },

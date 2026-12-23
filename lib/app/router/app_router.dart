@@ -130,6 +130,7 @@ GoRouter createRouter(SessionCubit session) {
                     onChores: () => context.go(Routes.chores),
                     onCompleted: (points) => showDone(context, points),
                     onWheel: (chore) => showWheel(context, chore),
+                    newSaveCubit: () => sl<SaveChoreCubit>(),
                   ),
                 ),
               ),

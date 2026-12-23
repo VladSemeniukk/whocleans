@@ -299,6 +299,7 @@
     "wheelDetails": "Крутимо, коли настане час"
   },
   "choreEdit": {
+    "open": "Змінити справу",
     "author": "Автор: {} · +{}",
     "noAuthor": "+{}",
     "schedule": "Графік",

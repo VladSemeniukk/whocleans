@@ -28,6 +28,7 @@ class TurnCard extends StatelessWidget {
     required this.board,
     required this.roomId,
     required this.onWheel,
+    required this.onEdit,
   });
 
   final Turn turn;
@@ -36,6 +37,7 @@ class TurnCard extends StatelessWidget {
 
   /// Opens the wheel for a chore that waits for it.
   final void Function(Chore chore) onWheel;
+  final void Function(Chore chore) onEdit;
 
   bool get _mine => turn.member?.id == board.myId;
 
@@ -60,6 +62,8 @@ class TurnCard extends StatelessWidget {
         _complete(cubit);
       case DoChoreAnswer.spin:
         onWheel(turn.chore);
+      case DoChoreAnswer.edit:
+        onEdit(turn.chore);
       case null:
     }
   }
