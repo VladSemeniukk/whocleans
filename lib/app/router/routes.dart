@@ -19,6 +19,11 @@ abstract final class Routes {
 
   // Before the tabs; session_redirect.dart picks among them.
   static const start = '/start';
+  static const onboarding = '/onboarding';
+  static const meetPart = 'meet';
+  static const demoWheelPart = 'wheel';
+  static const meet = '$onboarding/$meetPart';
+  static const demoWheel = '$meet/$demoWheelPart';
   static const signIn = '/sign-in';
   static const profileSetup = '/profile-setup';
   static const roomChoice = '/room-choice';

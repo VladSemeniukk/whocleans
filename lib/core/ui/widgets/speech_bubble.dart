@@ -3,26 +3,35 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+enum BubbleTail { left, center, none }
+
 /// Figma `Бульбашка Грязнюльки`: what the pig says. The tail at the bottom
-/// left points at it.
+/// points at it.
 class SpeechBubble extends StatelessWidget {
-  const SpeechBubble(this.text, {super.key});
+  const SpeechBubble(
+    this.text, {
+    super.key,
+    this.fontSize = 16,
+    this.tail = BubbleTail.left,
+  });
 
   final String text;
+  final double fontSize;
+  final BubbleTail tail;
 
-  static const _tail = 14.0;
+  static const _tailHeight = 14.0;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return CustomPaint(
-      painter: _BubblePainter(fill: c.bgSurface, line: c.outline),
+      painter: _BubblePainter(fill: c.bgSurface, line: c.outline, tail: tail),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10 + _tail),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10 + _tailHeight),
         child: Text(
           text,
           style: AppTextStyles.heading.copyWith(
-            fontSize: 16,
+            fontSize: fontSize,
             color: c.textPrimary,
           ),
         ),
@@ -32,14 +41,21 @@ class SpeechBubble extends StatelessWidget {
 }
 
 class _BubblePainter extends CustomPainter {
-  const _BubblePainter({required this.fill, required this.line});
+  const _BubblePainter({
+    required this.fill,
+    required this.line,
+    required this.tail,
+  });
 
   final Color fill;
   final Color line;
+  final BubbleTail tail;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bottom = size.height - SpeechBubble._tail;
+    final hasTail = tail != BubbleTail.none;
+    final bottom = size.height - SpeechBubble._tailHeight;
+    final left = tail == BubbleTail.center ? size.width / 2 - 12 : 20.0;
     final bubble = Path.combine(
       PathOperation.union,
       Path()..addRRect(
@@ -51,11 +67,13 @@ class _BubblePainter extends CustomPainter {
           const Radius.circular(16),
         ),
       ),
-      Path()
-        ..moveTo(20, bottom - 2)
-        ..lineTo(24, size.height - 2)
-        ..lineTo(44, bottom - 2)
-        ..close(),
+      hasTail
+          ? (Path()
+              ..moveTo(left, bottom - 2)
+              ..lineTo(left + 4, size.height - 2)
+              ..lineTo(left + 24, bottom - 2)
+              ..close())
+          : Path(),
     );
     canvas
       ..drawPath(bubble.shift(const Offset(0, 3)), Paint()..color = line)
@@ -79,5 +97,5 @@ class _BubblePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BubblePainter old) =>
-      old.fill != fill || old.line != line;
+      old.fill != fill || old.line != line || old.tail != tail;
 }

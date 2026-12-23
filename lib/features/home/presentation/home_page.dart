@@ -57,6 +57,7 @@ class HomePage extends StatelessWidget {
     onCompleted: onCompleted,
     child: BoardBuilder(
       myId: myId,
+      fullPage: true,
       loading: const Scaffold(body: _Loading()),
       builder: _content,
     ),

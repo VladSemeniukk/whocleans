@@ -23,9 +23,18 @@ abstract class RoomState with _$RoomState {
 
 /// The room of the user, live: a neighbour who joins shows up at once.
 class RoomCubit extends Cubit<RoomState> {
-  RoomCubit(RoomRepository rooms, String roomId) : super(const RoomState()) {
-    _subscription = rooms
-        .watch(roomId)
+  RoomCubit(this._rooms, this._roomId) : super(const RoomState()) {
+    _watch();
+  }
+
+  final RoomRepository _rooms;
+  final String _roomId;
+
+  StreamSubscription<Result<Room>>? _subscription;
+
+  void _watch() {
+    _subscription = _rooms
+        .watch(_roomId)
         .listen(
           (result) => emit(switch (result) {
             Ok(:final value) => RoomState(
@@ -40,11 +49,17 @@ class RoomCubit extends Cubit<RoomState> {
         );
   }
 
-  late final StreamSubscription<Result<Room>> _subscription;
+  /// After a failure: Firestore ends a live query on an error.
+  void retry() {
+    if (state.status != RoomStatus.failure) return;
+    unawaited(_subscription?.cancel());
+    emit(const RoomState());
+    _watch();
+  }
 
   @override
   Future<void> close() async {
-    await _subscription.cancel();
+    await _subscription?.cancel();
     return super.close();
   }
 }

@@ -131,9 +131,25 @@ void main() {
     });
   }
 
-  testWidgets('a new user signs in and creates a room', (tester) async {
+  testWidgets('a new user meets the pig, signs in and creates a room', (
+    tester,
+  ) async {
     final backend = FakeBackend();
     await _start(tester, backend);
+
+    await _tap(tester, find.text('Зазирнути'));
+    await _tap(tester, find.text('Привіт, Грязнюлько!'));
+    Future<void> spin() async {
+      await _tap(tester, find.bySemanticsLabel('Крутити колесо'));
+      // It stands for a moment before it shows the winner.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await spin();
+    await _tap(tester, find.text('Крутнути ще раз'));
+    await spin();
+    await _tap(tester, find.text('Хочу так зі своїми сусідами'));
 
     await _tap(tester, find.text('Продовжити з Google'));
     // The first name from Google is already there.

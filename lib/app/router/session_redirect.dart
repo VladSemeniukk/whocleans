@@ -4,10 +4,20 @@ import 'routes.dart';
 /// Where the user belongs at this point of the session, or `null` when
 /// [location] is fine. The screens only change the session; this moves
 /// between them.
-String? sessionRedirect(SessionState session, String location) {
+///
+/// [onboarded]: this phone has seen the onboarding.
+String? sessionRedirect(
+  SessionState session,
+  String location, {
+  required bool onboarded,
+}) {
   final target = switch (session) {
     SessionLoading() || SessionFailed() => Routes.start,
-    SessionSignedOut() => Routes.signIn,
+    SessionSignedOut() when onboarded => Routes.signIn,
+    SessionSignedOut() => switch (location) {
+      Routes.meet || Routes.demoWheel => location,
+      _ => Routes.onboarding,
+    },
     SessionNeedsProfile() => Routes.profileSetup,
     SessionNeedsRoom() => switch (location) {
       Routes.createRoom || Routes.joinRoom => location,

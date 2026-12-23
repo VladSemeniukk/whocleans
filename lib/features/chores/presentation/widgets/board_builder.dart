@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/result/failure.dart';
 import '../../../../core/ui/failure_text.dart';
+import '../../../../core/ui/theme/app_dimens.dart';
+import '../../../../core/ui/widgets/failure_view.dart';
 import '../../../../gen/locale_keys.gen.dart';
 import '../../../room/domain/entities/room.dart';
 import '../../../room/presentation/room_cubit.dart';
@@ -20,12 +22,20 @@ class BoardBuilder extends StatelessWidget {
     required this.myId,
     required this.loading,
     required this.builder,
+    this.fullPage = false,
+    this.onBack,
   });
 
   final String myId;
   final Widget loading;
   final Widget Function(BuildContext context, Room room, ChoreBoard board)
   builder;
+
+  /// It fills the page, so a failure does too.
+  final bool fullPage;
+
+  /// On the page of a failure.
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +58,21 @@ class BoardBuilder extends StatelessWidget {
         ),
       );
     }
+    void retry() {
+      context.read<RoomCubit>().retry();
+      context.read<ChoresCubit>().retry();
+    }
+
     return switch (roomFailure ?? failure) {
       null => loading,
-      final failure => Center(
-        child: Text(failure.text, textAlign: TextAlign.center),
+      final failure when fullPage => FailurePage(
+        failure,
+        onRetry: retry,
+        onBack: onBack,
+      ),
+      final failure => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s16),
+        child: FailureView(failure, onRetry: retry),
       ),
     };
   }

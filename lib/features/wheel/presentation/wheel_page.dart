@@ -14,7 +14,6 @@ import '../../../core/ui/theme/bottom_gap.dart';
 import '../../../core/ui/widgets/app_button.dart';
 import '../../../core/ui/widgets/pig_scene.dart';
 import '../../../core/ui/widgets/pressable.dart';
-import '../../../core/ui/widgets/circle_reveal.dart';
 import '../../../core/ui/widgets/rays.dart';
 import '../../../core/ui/widgets/round_back_button.dart';
 import '../../../gen/assets.gen.dart';
@@ -23,13 +22,15 @@ import '../../chores/domain/chore_board.dart';
 import '../../chores/domain/entities/chore.dart';
 import '../../chores/presentation/chores_cubit.dart';
 import '../../chores/presentation/widgets/board_builder.dart';
+import '../../chores/presentation/widgets/chore_text.dart';
 import '../../room/domain/entities/room.dart';
 import '../../room/presentation/widgets/invite_card.dart';
 import 'wheel_cubit.dart';
-import 'widgets/spinning_wheel.dart';
 import 'widgets/wheel_disc.dart';
+import 'widgets/wheel_game.dart';
 import 'widgets/wheel_locked_card.dart';
 import 'widgets/wheel_setup_sheet.dart';
+import 'widgets/wheel_stage.dart';
 import 'widgets/winner_view.dart';
 
 /// Figma `v2-03 Колесо`, then `v2-04 Переможець`. Shows the spin of a
@@ -55,46 +56,9 @@ class WheelPage extends StatefulWidget {
 /// Not around the wheel: a finger may start next to it.
 const _side = EdgeInsets.symmetric(horizontal: AppSpacing.screen);
 
-class _WheelPageState extends State<WheelPage>
-    with SingleTickerProviderStateMixin {
+class _WheelPageState extends State<WheelPage> {
   /// On the wheel now.
   Chore? _shown;
-  bool _stopped = false;
-
-  /// The winner comes out of the middle of the wheel.
-  late final _reveal =
-      AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1000),
-      )..addStatusListener((status) {
-        // The wheel is out of sight now.
-        if (status.isCompleted) setState(() {});
-      });
-  late final _circle = _reveal.drive(
-    CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeInOutCubic)),
-  );
-  final _wheelKey = GlobalKey();
-  Offset _middle = Offset.zero;
-
-  @override
-  void dispose() {
-    _reveal.dispose();
-    super.dispose();
-  }
-
-  void _onStopped() {
-    final wheel = _wheelKey.currentContext!.findRenderObject()! as RenderBox;
-    _middle = wheel.localToGlobal(
-      wheel.size.center(Offset.zero),
-      ancestor: context.findRenderObject(),
-    );
-    setState(() => _stopped = true);
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _reveal.value = 1;
-    } else {
-      unawaited(_reveal.forward());
-    }
-  }
 
   /// A neighbour may be faster.
   void _onChores(BuildContext context, ChoresState state) {
@@ -151,6 +115,8 @@ class _WheelPageState extends State<WheelPage>
     child: Scaffold(
       body: BoardBuilder(
         myId: widget.myId,
+        fullPage: true,
+        onBack: widget.onClose,
         loading: const Center(child: CircularProgressIndicator()),
         builder: _content,
       ),
@@ -174,12 +140,11 @@ class _WheelPageState extends State<WheelPage>
           ]
         : [for (final id in spin.among) ?board.member(id)];
     final winner = board.member(spin?.winner ?? '');
-    final won = _stopped && chore != null && winner != null;
     // Neighbours who were left out may be all who stayed in the room.
     final among = players.length > 1 ? players : board.members;
     final alone = board.members.length == 1;
 
-    final wheel = CustomPaint(
+    Widget wheel(Key key, VoidCallback onStopped) => CustomPaint(
       // Calm when there is nothing to spin, like the other empty screens.
       painter: !alone && chore == null
           ? null
@@ -211,41 +176,59 @@ class _WheelPageState extends State<WheelPage>
                 Expanded(child: _Empty(onAdd: widget.onAdd))
               else
                 Expanded(
-                  child: _game(context, room, board, chore, among, state),
+                  child: _game(
+                    context,
+                    room,
+                    board,
+                    chore,
+                    among,
+                    state,
+                    key,
+                    onStopped,
+                  ),
                 ),
             ],
           ),
         ),
       ),
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (!won || !_reveal.isCompleted)
-          ExcludeSemantics(
-            key: const ValueKey('wheel'),
-            excluding: won,
-            child: IgnorePointer(ignoring: won, child: wheel),
-          ),
-        if (won)
-          CircleReveal(
-            key: const ValueKey('winner'),
-            animation: _circle,
-            center: _middle,
-            edge: context.colors.outline,
-            child: WinnerView(
-              winner: winner,
-              chore: chore,
-              mine: winner.id == widget.myId,
-              color: WheelDisc.colorOf(
-                context.colors,
-                among.indexOf(winner),
-                among.length,
-              ),
-              appear: _reveal,
-              onClose: widget.onClose,
-            ),
-          ),
+    return WheelStage(
+      wheel: wheel,
+      winner: chore == null || winner == null
+          ? null
+          : (appear, _) => _winner(context, chore, winner, among, appear),
+    );
+  }
+
+  Widget _winner(
+    BuildContext context,
+    Chore chore,
+    Member winner,
+    List<Member> among,
+    Animation<double> appear,
+  ) {
+    final due = chore.dueAt!.toLocal();
+    return WinnerView(
+      winner: winner,
+      details: chore.title,
+      points: chore.points,
+      due: ChoreText.by(due.hour * 60 + due.minute),
+      color: WheelDisc.colorOf(
+        context.colors,
+        among.indexOf(winner),
+        among.length,
+      ),
+      appear: appear,
+      bubble: LocaleKeys.wheel_luck.tr(),
+      actions: [
+        AppButton(
+          label:
+              (winner.id == widget.myId
+                      ? LocaleKeys.wheel_accept
+                      : LocaleKeys.wheel_ok)
+                  .tr(),
+          onTap: widget.onClose,
+        ),
       ],
     );
   }
@@ -257,8 +240,9 @@ class _WheelPageState extends State<WheelPage>
     Chore chore,
     List<Member> among,
     WheelState state,
+    Key wheelKey,
+    VoidCallback onStopped,
   ) {
-    final c = context.colors;
     final spinning =
         state.status == WheelStatus.spinning ||
         state.status == WheelStatus.decided;
@@ -270,128 +254,32 @@ class _WheelPageState extends State<WheelPage>
         myId: widget.myId,
       ),
     );
-    final title = LocaleKeys.wheel_question.tr(args: [chore.title]);
-    // One screen with a wheel that takes the finger: it must not scroll.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.2,
-      child: Column(
-        children: [
-          Padding(
-            padding: _side,
-            child: Text(
-              title.toUpperCase(),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.hero.copyWith(
-                fontSize: title.length > 20 ? 34 : 44,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          _Players(
-            LocaleKeys.wheel_players.tr(
-              args: ['${among.length}', '${board.members.length}'],
-            ),
-            onTap: spinning
-                ? null
-                : () =>
-                      unawaited(_setUp(context, board, chore, state.excluded)),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 32, bottom: AppSpacing.s12),
-              child: LayoutBuilder(
-                builder: (context, box) => SpinningWheel(
-                  key: _wheelKey,
-                  members: among,
-                  size: min(
-                    326,
-                    min(box.maxWidth - _side.horizontal, box.maxHeight),
-                  ),
-                  lesson: !state.learned,
-                  onSpin: spinning ? null : spin,
-                  onSwiped: context.read<WheelCubit>().learn,
-                  onStopped: _onStopped,
-                ),
-              ),
-            ),
-          ),
-          Container(
-            height: 172,
-            padding: _side,
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  bottom: 0,
-                  right: 0,
-                  child: PigScene(
-                    pig: Assets.images.pigs.hero,
-                    text:
-                        (spinning
-                                ? LocaleKeys.wheel_spinning
-                                : state.learned
-                                ? LocaleKeys.wheel_bubble
-                                : LocaleKeys.wheel_lesson)
-                            .tr(),
-                    size: 130,
-                  ),
-                ),
-                if (!spinning)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    width: 190,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      spacing: AppSpacing.s4,
-                      children: [
-                        Text(
-                          LocaleKeys.wheel_swipe.tr(),
-                          textAlign: TextAlign.end,
-                          style: AppTextStyles.heading.copyWith(height: 0.95),
-                        ),
-                        Text(
-                          LocaleKeys.wheel_swipeDetails.tr(),
-                          textAlign: TextAlign.end,
-                          style: AppTextStyles.caption.copyWith(
-                            fontSize: 11,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Visibility.maintain(
-            visible: !spinning,
-            child: Semantics(
-              container: true,
-              button: true,
-              label: LocaleKeys.wheel_open.tr(),
-              excludeSemantics: true,
-              child: Pressable(
-                onTap: spinning ? null : spin,
-                scale: 1,
-                opacity: 0.6,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 18, bottom: 8),
-                  child: Text(
-                    LocaleKeys.wheel_tap.tr(),
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.label.copyWith(
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+    final winner = among.indexWhere((it) => it.id == state.spin?.winner);
+    return WheelGame(
+      wheelKey: wheelKey,
+      title: LocaleKeys.wheel_question.tr(args: [chore.title]),
+      chip: _Players(
+        LocaleKeys.wheel_players.tr(
+          args: ['${among.length}', '${board.members.length}'],
+        ),
+        onTap: spinning
+            ? null
+            : () => unawaited(_setUp(context, board, chore, state.excluded)),
       ),
+      bubble:
+          (spinning
+                  ? LocaleKeys.wheel_spinning
+                  : state.learned
+                  ? LocaleKeys.wheel_bubble
+                  : LocaleKeys.wheel_lesson)
+              .tr(),
+      members: among,
+      status: state.status,
+      winner: state.spin == null ? null : max(0, winner),
+      lesson: !state.learned,
+      onSpin: spinning ? null : spin,
+      onSwiped: context.read<WheelCubit>().learn,
+      onStopped: onStopped,
     );
   }
 

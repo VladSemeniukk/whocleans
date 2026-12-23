@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/ui/theme/app_colors.dart';
@@ -15,9 +14,9 @@ import '../../domain/wheel_turn.dart';
 import '../wheel_cubit.dart';
 import 'wheel_disc.dart';
 
-/// The wheel under a finger. A swipe spins it, and so does [WheelCubit] when
-/// it starts on its own. It turns until the result comes, then slows down to
-/// the winner.
+/// The wheel under a finger. A swipe spins it, and so does a new [status]
+/// when it comes on its own. It turns until the result is there, then slows
+/// down to the winner.
 ///
 /// It fills its parent, so that the finger may also start next to the wheel,
 /// where the hoof of the hint is.
@@ -26,6 +25,8 @@ class SpinningWheel extends StatefulWidget {
     super.key,
     required this.members,
     required this.size,
+    required this.status,
+    required this.winner,
     required this.lesson,
     required this.onSpin,
     required this.onSwiped,
@@ -35,6 +36,10 @@ class SpinningWheel extends StatefulWidget {
   /// In the order of the wheel.
   final List<Member> members;
   final double size;
+  final WheelStatus status;
+
+  /// The place among [members], once the wheel has decided.
+  final int? winner;
 
   /// Shows how to swipe: the hoof turns the wheel a few times.
   final bool lesson;
@@ -85,6 +90,16 @@ class _SpinningWheelState extends State<SpinningWheel>
     _sound.open();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _teach();
+    });
+  }
+
+  @override
+  void didUpdateWidget(SpinningWheel old) {
+    super.didUpdateWidget(old);
+    if (old.status == widget.status) return;
+    // After the frame: the wheel already shows who takes part.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _follow();
     });
   }
 
@@ -163,9 +178,9 @@ class _SpinningWheelState extends State<SpinningWheel>
     widget.onSwiped();
   }
 
-  void _follow(WheelState state) {
+  void _follow() {
     _stopTeaching();
-    switch (state.status) {
+    switch (widget.status) {
       case WheelStatus.spinning:
         if (MediaQuery.disableAnimationsOf(context)) return;
         unawaited(HapticFeedback.lightImpact());
@@ -178,24 +193,20 @@ class _SpinningWheelState extends State<SpinningWheel>
           ),
         );
       case WheelStatus.decided:
-        unawaited(_stopAt(state));
+        unawaited(_stop());
       case WheelStatus.ready || WheelStatus.failure:
         _angle.stop();
         _speed = _tapSpeed;
     }
   }
 
-  Future<void> _stopAt(WheelState state) async {
-    final spin = state.spin!;
+  Future<void> _stop() async {
     final still = MediaQuery.disableAnimationsOf(context);
     final to = WheelTurn.stop(
       from: _angle.value,
       // The harder the swipe, the longer: from 3 to 6 seconds.
       distance: _speed * (2.2 + _speed.abs() / 6) / _slope,
-      winner: max(
-        0,
-        widget.members.indexWhere((member) => member.id == spin.winner),
-      ),
+      winner: widget.winner!,
       count: widget.members.length,
       shift: _random.nextDouble() * 2 - 1,
     );
@@ -266,30 +277,23 @@ class _SpinningWheelState extends State<SpinningWheel>
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<WheelCubit, WheelState>(
-    listenWhen: (before, state) => before.status != state.status,
-    // After the frame: the wheel already shows who took part.
-    listener: (_, state) => WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _follow(state);
-    }),
-    child: ExcludeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: widget.onSpin == null ? null : _touch,
-        onPanUpdate: widget.onSpin == null ? null : _drag,
-        onPanEnd: widget.onSpin == null ? null : _letGo,
-        child: Center(
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              WheelDisc(
-                members: widget.members,
-                angle: _angle,
-                size: widget.size,
-              ),
-              if (widget.onSpin != null) ..._hint(context),
-            ],
-          ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: widget.onSpin == null ? null : _touch,
+      onPanUpdate: widget.onSpin == null ? null : _drag,
+      onPanEnd: widget.onSpin == null ? null : _letGo,
+      child: Center(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            WheelDisc(
+              members: widget.members,
+              angle: _angle,
+              size: widget.size,
+            ),
+            if (widget.onSpin != null) ..._hint(context),
+          ],
         ),
       ),
     ),

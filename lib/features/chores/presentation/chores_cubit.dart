@@ -35,14 +35,7 @@ abstract class ChoresState with _$ChoresState {
 class ChoresCubit extends Cubit<ChoresState> {
   ChoresCubit(this._repository, this._roomId, {this._clock = DateTime.now})
     : super(ChoresState(now: _clock())) {
-    _choresSubscription = _repository
-        .watch(_roomId)
-        .listen(
-          (result) => _emit(switch (result) {
-            Ok(:final value) => state.copyWith(chores: value, failure: null),
-            Err(:final failure) => state.copyWith(failure: failure),
-          }),
-        );
+    _watchChores();
     _watchDone();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _tick());
   }
@@ -51,9 +44,29 @@ class ChoresCubit extends Cubit<ChoresState> {
   final String _roomId;
   final DateTime Function() _clock;
 
-  late final StreamSubscription<Result<List<Chore>>> _choresSubscription;
+  StreamSubscription<Result<List<Chore>>>? _choresSubscription;
   late final Timer _timer;
   StreamSubscription<Result<List<DoneChore>>>? _doneSubscription;
+
+  void _watchChores() {
+    unawaited(_choresSubscription?.cancel());
+    _choresSubscription = _repository
+        .watch(_roomId)
+        .listen(
+          (result) => _emit(switch (result) {
+            Ok(:final value) => state.copyWith(chores: value, failure: null),
+            Err(:final failure) => state.copyWith(failure: failure),
+          }),
+        );
+  }
+
+  /// After a failure: Firestore ends a live query on an error.
+  void retry() {
+    if (state.failure == null) return;
+    _emit(state.copyWith(failure: null));
+    _watchChores();
+    _watchDone();
+  }
 
   void _watchDone() {
     unawaited(_doneSubscription?.cancel());
@@ -90,7 +103,7 @@ class ChoresCubit extends Cubit<ChoresState> {
   @override
   Future<void> close() async {
     _timer.cancel();
-    await _choresSubscription.cancel();
+    await _choresSubscription?.cancel();
     await _doneSubscription?.cancel();
     return super.close();
   }
