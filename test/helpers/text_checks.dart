@@ -61,3 +61,20 @@ Rect _visible(RenderBox box) {
   }
   return rect;
 }
+
+/// The words that do not fit on a line and go on on the next one.
+List<String> brokenWords() => [
+  for (final element in find.byType(RichText).evaluate())
+    if (element.renderObject case final RenderParagraph box
+        when _isOnTop(element))
+      for (final word in RegExp(r'[^\s-]+').allMatches(box.text.toPlainText()))
+        if (box
+                .getBoxesForSelection(
+                  TextSelection(baseOffset: word.start, extentOffset: word.end),
+                )
+                .map((line) => line.top.round())
+                .toSet()
+                .length >
+            1)
+          word[0]!,
+];

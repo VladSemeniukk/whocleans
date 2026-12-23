@@ -16,13 +16,14 @@ import 'package:whocleans/features/chores/domain/entities/schedule.dart';
 import 'package:whocleans/features/profile/domain/entities/pig.dart';
 import 'package:whocleans/features/profile/domain/entities/profile.dart';
 
-import '../helpers/covered_text.dart';
+import '../helpers/text_checks.dart';
 import '../helpers/fakes.dart';
 import '../helpers/fonts.dart';
 import '../helpers/start_app.dart';
 
 /// Opens every screen on several phones, in both languages. It fails when
-/// something does not fit, or when a text lies over another one.
+/// something does not fit, when a text lies over another one, or when a word
+/// goes on on the next line.
 ///
 /// With pictures of all of them in `build/screens`:
 /// `tools/check.sh screens`.
@@ -126,7 +127,9 @@ void main() {
         isEmpty,
         reason: 'Text over text: $screen on $phone',
       );
-      if (whole && scale < 2) {
+      if (scale > 2) return;
+      expect(brokenWords(), isEmpty, reason: 'Words: $screen on $phone');
+      if (whole) {
         for (final state in tester.stateList<ScrollableState>(
           find.byType(Scrollable).hitTestable(),
         )) {
